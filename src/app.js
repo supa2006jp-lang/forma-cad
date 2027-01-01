@@ -74,6 +74,7 @@ import {installSelectionAssist} from './selection-assist.js';
 import {pickRadii,directScreenEdge} from './selection-probe.js';
 import {installTopMenuLayout,closeTopMenu} from './top-menu-layout.js';
 import {installCommandGuides} from './command-guide.js';
+import {installNextActions} from './model-next-actions.js';
 import {installManualKeyboard} from './manual-launcher.js';
 import {installManualMenus} from './manual-menus.js';
 import {manualKey} from './manual-links.js';
@@ -1225,7 +1226,7 @@ function syncFields({reuseExtrusionPreview=false}={}){
  else{$('side').options[0].textContent='内側';$('side').options[1].textContent='外側';$('thin-hint').textContent='輪郭に沿って壁を作ります。';}
  $('delete').hidden=!selected;
  const isSketch=stage==='sketch';if(!isSketch)cancelSketchEditView();sketchSectionSwitch?.sync({visible:isSketch,enabled:sketchSectionSetting===true});$('angle').disabled=profile==='spline';document.querySelector('.sketch-placement-fields').hidden=profile==='spline';document.querySelector('.sketch-instruction').textContent=profile==='ellipse'?'長径・短径と長軸の角度を変更できます。X、Y、Z は中心の座標です。':profile==='spline'?'フィット点をクリック・ドラッグで調整 → 始点で閉じる / Enterで確定':'線分はクリックごとにつながります。Escで作図終了 → スケッチを終了 → 領域を選択';
- $('editor').classList.toggle('sketch-stage',isSketch);$('editor').classList.toggle('model-stage',stage==='model');$('editor').classList.toggle('region-extrusion',!isSketch&&$('profile').value==='region');document.body.classList.toggle('sketch-selected',isSketch);$('workspace-mode').textContent=isSketch?'スケッチ':'ソリッド';$('finish-sketch-tool').hidden=!isSketch;
+ $('editor').classList.toggle('sketch-stage',isSketch);if(stage==='model'&&!$('editor').classList.contains('model-stage'))$('editor').parentElement.scrollTop=0;$('editor').classList.toggle('model-stage',stage==='model');$('editor').classList.toggle('region-extrusion',!isSketch&&$('profile').value==='region');document.body.classList.toggle('sketch-selected',isSketch);$('workspace-mode').textContent=isSketch?'スケッチ':'ソリッド';$('finish-sketch-tool').hidden=!isSketch;
  $('editor-title').textContent=isSketch?'スケッチ':stage==='model'?(chosenRegion?'プロファイル選択':'デザイン'):$('operation').value==='cut'?'穴あけ（切り取り）':selected?'押し出しを編集':'押し出し';
  $('apply').textContent=isSketch?(selected?'変更を適用':'スケッチを終了'):selected?'変更を適用':'OK';$('apply').disabled=stage==='model'||(stage==='extrusion'&&pendingExtrude);
  $('solid-tool').classList.toggle('active',stage==='extrusion'&&mode==='solid'&&$('operation').value!=='cut');$('cut-tool').classList.toggle('active',stage==='extrusion'&&$('operation').value==='cut');$('thin-tool').classList.toggle('active',stage==='extrusion'&&mode==='thin');
@@ -1870,6 +1871,7 @@ function renderTree(visibilityOnly=false){
  reconcileBodyRows(splitStyles,facePaintEntries);
  reconcileTimeline();
  syncTreeActions();
+ syncNextActions();
 }
 $('reset-section-colors').onclick=()=>{
  if(stage!=='model'||pendingExtrude||extrusionBusy||editingSectionSplitId||$('tools-dialog').open||moveTool?.active){notify('編集中の操作を終了してから色を戻してください。');return;}
@@ -2104,6 +2106,12 @@ function updateRegionHover(event){
  regionHoverLabel.textContent=(hit.region.overlapSource?partitionLabel(hit.region):'スケッチ領域')+' · '+fmt(hit.region.area)+' mm²'+(event.altKey?'（全体）':'');regionHoverLabel.hidden=false;
  const rect=host.getBoundingClientRect();regionHoverLabel.style.left=Math.max(8,Math.min(host.clientWidth-regionHoverLabel.offsetWidth-8,event.clientX-rect.left+14))+'px';regionHoverLabel.style.top=Math.max(8,Math.min(host.clientHeight-regionHoverLabel.offsetHeight-8,event.clientY-rect.top+14))+'px';
 }
+// var: the first tree render can happen before this line runs.
+var updateNextActions;
+function syncNextActions(){
+ updateNextActions??=installNextActions({root:$('editor'),notify});
+ updateNextActions({bodies:meshes.size,profiles:!!chosenRegion||regionGroup.children.some(m=>m.userData.region)});
+}
 function renderRegions(){
  requestViewportRender();
  const analysisRevision=++regionAnalysisRevision,input=visibleSketchFeatures(),visibleForAnalysis=[...meshes.values()].filter(m=>m.visible),heavy=needsBackgroundSketchAnalysis(input)||input.some(f=>f.kind==='sketch')&&visibleForAnalysis.reduce((n,m)=>n+(m.geometry.index?.count||m.geometry.attributes.position.count),0)>15000;
@@ -2129,6 +2137,7 @@ function renderRegions(){
  for(const p of features.filter(f=>f.kind==='plane')){const g=new THREE.PlaneGeometry(OFFSET_PLANE_SIZE,OFFSET_PLANE_SIZE),b=basisFor(p),m=new THREE.Matrix4().makeBasis(b.u,b.v,b.n);g.applyMatrix4(m);g.translate(...(p.anchor||b.n.clone().multiplyScalar(p.offset).toArray()));const plane=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xe4a046,transparent:true,opacity:OFFSET_PLANE_OPACITY,side:THREE.DoubleSide,depthWrite:false}));plane.userData.constructionPlane=true;plane.userData.planeId=p.id;plane.visible=$('construction-visible').checked;regionGroup.add(plane);}
  host.dataset.overlapRegionCount=String(overlapRegions.length);
  for(const r of [...regionList,...overlapRegions,...selectedRegions.filter(s=>(s.offsetGenerated||s.rimWidth)&&!regionList.some(r=>r.id===s.id))]){const active=chosenRegion?.id===r.id||selectedRegions.some(s=>s.id===r.id);const savedFace=analyzed?.faces.find(f=>f.id===r.id),geometry=savedFace?new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(savedFace.positions,3)):regionFaceGeometry(r);if(savedFace?.indices)geometry.setIndex(Array.from(savedFace.indices));const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:active?0x3868ad:r.overlapSource?0x159eac:0x2f9ede,transparent:true,opacity:active?.55:r.overlapSource?.24:.16,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));mesh.userData.region=r;mesh.renderOrder=r.overlapSource?2:1;regionGroup.add(mesh);}
+ syncNextActions();
 }
 const regionRetry=document.createElement('button');regionRetry.id='sketch-analysis-retry';regionRetry.type='button';regionRetry.textContent='プレビューを再試行';regionRetry.hidden=true;regionRetry.onclick=()=>{clearPreviewTimeouts();backgroundRegions.cancel();renderRegions();};$('region-count').after(regionRetry);installPreviewRetry();installPrecisionPreviewControls();installAutomaticPreviewStages({scene,meshes,host});
 async function textSketchRegions(batch){if(!needsBackgroundSketchAnalysis(batch))return findRegions(batch);const document=features,result=await textRegions.run(batch,new Map(),document);if(features!==document)throw Error('モデルが変更されました');return result.regions;}
