@@ -50,7 +50,7 @@ export async function prepareLightweightArchive(document,preview,signal){
  const plan=await runIdleSteps(saves.prepareSteps(data),signal);
  if(!plan)return false;
  const packet=await runIdleSteps(transferSteps({action:'encode',...plan.job,
-  options:{compress:true,download:true,allowBlobOnly:true}}),signal);
+  options:{compress:true,download:true,allowBlobOnly:true,repeats:true}}),signal);
  signal.throwIfAborted();
  try{
   const result=await files.run(()=>packet,{signal});

@@ -136,7 +136,7 @@ try{
    assert.equal(await skipped(),99);
    assert.equal(JSON.parse(await host.getAttribute('data-render-reuse')).created,1);
   };
-  await click(history+' .row-label');await q('#depth').fill('7');await q('#depth').blur();
+  await click(history+' .row-label');await q('#viewport-depth').fill('7');await q('#depth').blur();
   await page.waitForFunction(()=>!document.getElementById('apply').disabled&&document.getElementById('depth').value==='7');
   await time('edit',async()=>{await click('#apply');await depth(7);return {skipped:await skipped()};});
   assert.deepEqual(await retained(),{bodies:99,history:99,folder:true});

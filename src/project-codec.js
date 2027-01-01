@@ -1,20 +1,27 @@
 import {PROJECT_MAX_BYTES,utf8ByteLength,assertProjectBytes,projectByteLimit} from './project-limits.js';
 import {projectJsonStream} from './project-json-stream.js';
 import {projectJsonPieces} from './save-fragments.js';
+import {packRepeats,unpackRepeats,hasRepeats,readRepeatSize,REPEAT_MAX_BYTES} from './repeat-packing.js';
 const compressedFormat='forma-cad-compressed';
-const header='{"format":"'+compressedFormat+'","version":1,"encoding":"gzip-base64","data":"';
-const prefix=new TextEncoder().encode(header);
+const envelope=version=>'{"format":"'+compressedFormat+'","version":'+version+',"encoding":"gzip-base64","data":"';
+const header=envelope(1);
+// Version 2 also refers to repeated text before gzip. An older FORMA CAD
+// reports an unsupported format instead of a damaged file.
+const repeatHeader=envelope(2);
+const headers=[header,repeatHeader],prefixes=headers.map(h=>new TextEncoder().encode(h));
+const startsWithHeader=text=>headers.some(h=>text.startsWith(h));
 const chunkChars=512*1024;
 
 // The standard writer emits plain ASCII. Avoid parsing the base64 payload
 // into another large JS string. Escapes and alternate key orders use JSON.
 export function compactProjectData(bytes){
- if(bytes.length<prefix.length+2||!prefix.every((c,i)=>bytes[i]===c)||bytes.at(-2)!==34||bytes.at(-1)!==125)return;
+ const prefix=prefixes.find(p=>p.every((c,i)=>bytes[i]===c));
+ if(!prefix||bytes.length<prefix.length+2||bytes.at(-2)!==34||bytes.at(-1)!==125)return;
  const data=bytes.subarray(prefix.length,-2);
  if(!data.includes(34)&&!data.includes(92))return data;
 }
 export async function hasCompactHeader(blob){
- return new TextDecoder().decode(await blob.slice(0,header.length+3).arrayBuffer()).startsWith(header);
+ return startsWithHeader(new TextDecoder().decode(await blob.slice(0,header.length+3).arrayBuffer()));
 }
 
 function decodeBase64(text){
@@ -43,7 +50,7 @@ async function readCompressedDocument(data,limit){
  const decoder=new TextDecoder('utf-8',{fatal:true});
  const ascii=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true});
  const parser=projectJsonStream();
- let offset=0,size=0,invalid=false;
+ let offset=0,size=0,invalid=false,repeats;
  const source=new ReadableStream({
   pull(controller){
    if(offset===data.length){controller.close();return;}
@@ -56,15 +63,30 @@ async function readCompressedDocument(data,limit){
   }
  });
  const reader=source.pipeThrough(new DecompressionStream('gzip')).getReader();
+ function parse(value){
+  const chunk=decoder.decode(value,{stream:true});
+  // Finish CRC and size checks even if the JSON is already invalid.
+  if(!invalid)try{parser.push(chunk);}catch{invalid=true;}
+ }
  try{
   while(true){
    const {done,value}=await reader.read();
    if(done)break;
+   if(repeats===undefined)repeats=value[0]===0xff?[]:null;
    size+=value.byteLength;
    assertProjectBytes(size,'展開後の作業データ',limit);
-   const chunk=decoder.decode(value,{stream:true});
-   // Finish CRC and size checks even if the JSON is already invalid.
-   if(!invalid)try{parser.push(chunk);}catch{invalid=true;}
+   if(repeats){repeats.push(value);continue;}
+   parse(value);
+  }
+  // Gzip has verified its checksum before anything is restored from it.
+  if(repeats){
+   const bytes=new Uint8Array(size);let at=0;
+   for(const part of repeats){bytes.set(part,at);at+=part.byteLength;}
+   if(!hasRepeats(bytes))throw Error('軽量保存データが壊れています。');
+   size=readRepeatSize(bytes);
+   assertProjectBytes(size,'展開後の作業データ',limit);
+   const restored=unpackRepeats(bytes);
+   for(let i=0;i<restored.length;i+=chunkChars)parse(restored.subarray(i,i+chunkChars));
   }
   const tail=decoder.decode();
   if(!invalid)try{parser.push(tail);return {document:parser.finish(),size};}catch{invalid=true;}
@@ -124,22 +146,44 @@ function* utf8Chunks(pieces){
  if(text)yield encoder.encode(text);
 }
 
-async function gzipPieces(pieces,{maxBytes,allowBlobOnly}){
+// Collect a file that is small enough, and replace its repeated text. The
+// older format stays in use when there is little to share or too much data.
+function* shareRepeats(chunks,report){
+ const held=[];let size=0;
+ for(let next=chunks.next();!next.done;next=chunks.next()){
+  held.push(next.value);size+=next.value.byteLength;
+  if(size>REPEAT_MAX_BYTES){yield* held;yield* chunks;return;}
+ }
+ const bytes=new Uint8Array(size);let at=0;
+ for(const part of held){bytes.set(part,at);at+=part.byteLength;}
+ const packed=packRepeats(bytes);
+ if(!packed){yield* held;return;}
+ held.length=0;report();
+ for(let i=0;i<packed.length;i+=chunkChars)yield packed.subarray(i,i+chunkChars);
+}
+
+async function gzipPieces(pieces,{maxBytes,allowBlobOnly,repeats=false}){
  if(typeof CompressionStream!=='function'||typeof ReadableStream!=='function')return;
- const limit=projectByteLimit(maxBytes),input=utf8Chunks(pieces);
- let size=0,gzipSize=0,tail=new Uint8Array(0);
+ const limit=projectByteLimit(maxBytes);
+ let size=0,gzipSize=0,tail=new Uint8Array(0),start=header;
+ function* counted(){
+  for(const value of utf8Chunks(pieces)){
+   size+=value.byteLength;
+   assertProjectBytes(size,'作業データ（展開後）',limit);
+   yield value;
+  }
+ }
+ const input=repeats?shareRepeats(counted(),()=>{start=repeatHeader;}):counted();
  const source=new ReadableStream({
   pull(controller){
    const {value,done}=input.next();
    if(done)return controller.close();
-   size+=value.byteLength;
-   assertProjectBytes(size,'作業データ（展開後）',limit);
    controller.enqueue(value);
   },
   cancel(){input.return();}
  });
  const reader=source.pipeThrough(new CompressionStream('gzip')).getReader();
- const parts=[header];
+ const parts=[];
  try{
   while(true){
    const {value,done}=await reader.read();
@@ -160,8 +204,8 @@ async function gzipPieces(pieces,{maxBytes,allowBlobOnly}){
   throw error;
  }finally{reader.releaseLock();}
  if(tail.length)parts.push(base64(tail));
- parts.push('"}');
- const bytes=parts[0].length+4*Math.ceil(gzipSize/3)+2;
+ parts.unshift(start);parts.push('"}');
+ const bytes=start.length+4*Math.ceil(gzipSize/3)+2;
  if(bytes>=size)return;
  const data=allowBlobOnly&&size>=blobThreshold?{blob:new Blob(parts,{type:'application/json'})}:{text:parts.join('')};
  return {...data,compressed:true,bytes,originalBytes:size};
@@ -176,7 +220,7 @@ export async function encodeWorkerProject(document,options,chunks,pieces){
 
 // Ordinary saves remain version-1 JSON. Lightweight saves retain the complete
 // document, including native BREP, all history and the thumbnail, losslessly.
-export async function encodeProjectDocument(document,{compress=false,documentOnly=false,download=false,allowBlobOnly=false,pendingPreview,maxBytes=PROJECT_MAX_BYTES}={}){
+export async function encodeProjectDocument(document,{compress=false,documentOnly=false,download=false,allowBlobOnly=false,repeats=false,pendingPreview,maxBytes=PROJECT_MAX_BYTES}={}){
  const streamPreview=download&&!documentOnly&&!compress&&pendingPreview&&!Object.hasOwn(document,'preview');
  if(pendingPreview&&!streamPreview){
   const preview=await pendingPreview;
@@ -184,7 +228,7 @@ export async function encodeProjectDocument(document,{compress=false,documentOnl
  }
  if(documentOnly)return {document};
  if(streamPreview)await yieldToUI();
- if(compress)return encodeProjectParts([...projectJsonPieces(document)],{compress,download,allowBlobOnly,maxBytes});
+ if(compress)return encodeProjectParts([...projectJsonPieces(document)],{compress,download,allowBlobOnly,repeats,maxBytes});
  return encodeProjectText(JSON.stringify(document),{compress,download,pendingPreview,streamPreview,maxBytes});
 }
 
@@ -251,12 +295,12 @@ export async function decodeProjectDocument(text,{maxBytes=PROJECT_MAX_BYTES,dra
  if(typeof text!=='string')throw Error('ファイルの内容が不正です。');
  const bytes=utf8ByteLength(text,limit);
  assertProjectBytes(bytes,'ファイル',limit);
- if(text.startsWith(header)&&text.endsWith('"}')&&text.indexOf('"',header.length)===text.length-2&&!text.includes('\\',header.length)){
+ if(startsWithHeader(text)&&text.endsWith('"}')&&text.indexOf('"',header.length)===text.length-2&&!text.includes('\\',header.length)){
   return decodePackedProject(text.slice(header.length,-2),{maxBytes:limit,draftSource});
  }
  const document=JSON.parse(text);
  if(document?.format!==compressedFormat)return {document,compressed:false,...(draftSource?{sourceBytes:bytes}:{})};
- if(document.version!==1||document.encoding!=='gzip-base64')throw Error('対応していない軽量保存の形式です。');
+ if(![1,2].includes(document.version)||document.encoding!=='gzip-base64')throw Error('対応していない軽量保存の形式です。');
  return decodePackedProject(document.data,{maxBytes:limit,draftSource});
 }
 

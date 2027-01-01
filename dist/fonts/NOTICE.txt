@@ -18,6 +18,10 @@ Copyright 2021 The Zen Maru Gothic Authors (https://github.com/googlefonts/zen-m
 Source (unmodified font): https://github.com/google/fonts/blob/main/ofl/zenmarugothic/ZenMaruGothic-Regular.ttf
 SHA-256: a0c0b53543e0993ae2225e629c833f3d51495ad31720694ff112ce4ce11111ef
 
+Files ending in -common.otf are modified versions of the three Noto fonts
+above, reduced to the characters of JIS X 0213 level 1-3, Latin, Greek and
+Cyrillic with scripts/subset-text-fonts.py. Outlines and metrics are unchanged.
+
 All fonts are licensed under the SIL Open Font License, Version 1.1.
 Noto Sans: OFL.txt
 Noto Serif: NotoSerif-OFL.txt

@@ -38,8 +38,8 @@ try{
  await load([rect]);await direction.waitFor({state:'visible'});assert.equal(await direction.inputValue(),'inside');assert.equal(await wall.inputValue(),'2');await tip('幅 40 × 奥行き 30');await tip('内寸：幅 36 × 奥行き 26');
  await direction.selectOption('outside');assert.equal(await page.locator('#side').inputValue(),'outside');await tip('幅 44 × 奥行き 34');await tip('内寸：幅 40 × 奥行き 30');
  await wall.fill('3');assert.equal(await page.locator('#wall').inputValue(),'3');await tip('幅 46 × 奥行き 36');await tip('内寸：幅 40 × 奥行き 30');
- await page.locator('#side').selectOption('center');await page.waitForFunction(()=>document.getElementById('viewport-side').value==='center');await tip('幅 43 × 奥行き 33');await tip('内寸：幅 37 × 奥行き 27');
- await page.locator('#wall').fill('2.5');await page.waitForFunction(()=>document.getElementById('viewport-wall').value==='2.5');await tip('幅 42.5 × 奥行き 32.5');await tip('内寸：幅 37.5 × 奥行き 27.5');
+ await page.locator('#viewport-side').selectOption('center');await page.waitForFunction(()=>document.getElementById('viewport-side').value==='center');await tip('幅 43 × 奥行き 33');await tip('内寸：幅 37 × 奥行き 27');
+ await page.locator('#viewport-wall').fill('2.5');await page.waitForFunction(()=>document.getElementById('viewport-wall').value==='2.5');await tip('幅 42.5 × 奥行き 32.5');await tip('内寸：幅 37.5 × 奥行き 27.5');
  await wall.fill('');assert.equal(await page.locator('#wall').inputValue(),'');await page.waitForFunction(()=>document.querySelector('#extrude-distance [type=submit]').disabled);await wall.fill('3');await tip('幅 43 × 奥行き 33');
  await direction.selectOption('outside');await tip('幅 46 × 奥行き 36');await page.screenshot({path:'.sites-runtime/thin-extrusion-controls.png'});
  let project=await commit(),f=project.features.at(-1);assert.equal(f.mode,'thin');assert.equal(f.side,'outside');assert.equal(f.wall,3);

@@ -48,8 +48,8 @@ try{
  await page.locator('#viewport-depth').fill('3.17');await distance('3.17 mm');
  await page.locator('#viewport-depth').fill('');await badge.waitFor({state:'hidden'});
  await page.locator('#viewport-depth').fill('2.7');await distance('2.7 mm');
- await page.locator('#extrusion-direction').selectOption('symmetric');await distance('片側 2.7 mm');
- await page.locator('#extrusion-direction').selectOption({index:0});await distance('2.7 mm');
+ await page.locator('#viewport-extrusion-direction').selectOption('symmetric');await distance('片側 2.7 mm');
+ await page.locator('#viewport-extrusion-direction').selectOption({index:0});await distance('2.7 mm');
  await page.locator('#snap-step').selectOption('5');assert.deepEqual(await drag(draft,-9.7),{value:-10,snapped:true});
  await page.locator('#snap-step').selectOption('1');assert.deepEqual(await drag(draft,7.9),{value:8,snapped:true});
  await page.locator('#snap-enabled').uncheck();const off=await drag(draft,19.7);assert.ok(Math.abs(off.value-19.7)<.1);assert.equal(off.snapped,false);const zero=await drag(draft,-.05);assert.equal(zero.value,-.1);await direction(draft);

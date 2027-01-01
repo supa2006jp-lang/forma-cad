@@ -174,7 +174,7 @@ export function designDock(d,ui){
   const stamp=++serial,btn=el('[data-design="set:label"]'),spec=ui.read().s;
   btn.disabled=true;btn.setAttribute('aria-busy','true');const old=btn.textContent;btn.textContent='文字を準備中…';
   try{
-   const font=await fonts.load(DEFAULT_TEXT_FONT);
+   const font=await fonts.load(DEFAULT_TEXT_FONT,name);
    if(!d.open||stamp!==serial||spec!==ui.read().s||ui.unavailable()||name!==el('[data-name]').value.trim()||height!==val('height')||depth!==val('cut'))return;
    const label=labelProfile(name,height,depth,textSketchLayout(font,{text:name,height,spacing:.45}));
    ui.operation(s=>{if(!s.pedestal)setMount(s,'shape','round');s.pedestal.label=label;},true);
