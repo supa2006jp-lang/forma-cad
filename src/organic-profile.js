@@ -24,7 +24,7 @@ import {cub} from './organic-cub.js';
 import {seedShape,readBlobShapes} from './organic-start-shapes.js';
 export function organicPreset(name){
  if(name==='sphere'||name==='box'||name==='cylinder')return seedShape(name);
- const common={type:'organic',mode:'shape',targets:[],blend:4,detail:'normal',points:[],blobs:[],keep:false};
+ const common={type:'organic',mode:'shape',targets:[],blend:4,detail:'normal',fineTips:true,points:[],blobs:[],keep:false};
  if(Object.hasOwn(animalNames,name))return {...common,...animal(name)};
  switch(name){
   case 'tail':return {...common,points:[[-28,0,8,14],[-12,-4,8,16],[6,-5,8,12],[21,1,8,9],[23,14,8,7],[14,19,8,4]]};

@@ -104,7 +104,7 @@ export function searchManuals(query){
  // over a cross-reference in a troubleshooting note.
  index??=Object.entries(manuals).map(([key,p])=>{
   const phrases=intentions[key]?.split(' ').map(normalize)||[];
-  const fields=[p.title,commandSearchText(p.title)+' '+phrases.join(' '),p.summary+' '+p.first+' '+(p.notice||''),p.steps.join(' '),p.example+' '+p.fix,...(p.choices||[]).map(row=>row.join(' ')),...(p.techniques||[])].map(normalize);
+  const fields=[p.title,commandSearchText(p.title)+' '+phrases.join(' '),p.summary+' '+p.first+' '+(p.notice||''),p.steps.join(' '),p.example+' '+p.fix,...(p.choices||[]).map(row=>row.join(' ')),...(p.techniques||[]),...(p.tasks||[]).map(row=>row.join(' '))].map(normalize);
   return {key,fields,phrases};
  });
  const results=[];
@@ -120,4 +120,10 @@ export function searchManuals(query){
   if(Number.isFinite(rank))results.push({key,rank});
  }
  return results.sort((a,b)=>a.rank-b.rank).map(r=>r.key);
+}
+// Every word must match; rows that name the goal come before side mentions.
+export function findTasks(tasks,query){
+ const words=query.trim().split(/\s+/).map(normalize).filter(Boolean);
+ const texts=tasks.map(row=>row.map(normalize));
+ return tasks.map((_,i)=>i).filter(i=>words.every(w=>texts[i].some(t=>t.includes(w))));
 }

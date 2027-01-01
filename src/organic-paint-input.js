@@ -14,8 +14,23 @@ import {padPoints} from './organic-panels.js';
 import {limit,rounded} from './organic-edit.js';
 
 function consume(e){e.stopImmediatePropagation();e.preventDefault();}
+// Sliding the middle of a face sideways only makes a shallow dent. Lift a
+// surface that looks at the camera towards the viewer, and keep a pull from
+// the silhouette exactly in the drag direction.
+export function pullToward(dx,dy,normal,rotation){
+ const n=new Vector3(...normal).normalize(),toward=new Vector3(0,0,1).applyQuaternion(rotation);
+ const delta=new Vector3(dx,-dy,0),length=delta.length();
+ delta.applyQuaternion(rotation);
+ const t=Math.min(1,Math.max(0,(n.dot(toward)-.55)/.35)),lift=t*t*(3-2*t);
+ return delta.multiplyScalar(1-.55*lift).addScaledVector(n,length*.9*lift);
+}
+// A light touch keeps enough effect to be visible; a firm one reaches the
+// configured strength before the end of the pen's travel.
+export const penForce=pressure=>Math.min(1,Math.round((.15+1.15*Math.max(0,pressure))*100)/100);
 const dist=(a,b)=>Math.hypot(...a.slice(0,3).map((v,i)=>v-b[i]));
 const sample=h=>[...h.point,...h.normal].map(v=>Math.round(v*1e5)/1e5);
+// Dragging tools use a distance, and patterns a height in mm.
+const pressed=['inflate','deflate','smooth','restore','ridge','groove'];
 const svgNS='http://www.w3.org/2000/svg';
 export function paintInput(view,api){
  const {canvas,camera,controls}=view;
@@ -50,7 +65,7 @@ export function paintInput(view,api){
   twin.style.display='';
  }
  function live(base,stroke,vertices){
-  view.live(vertices);api.thickness(vertices);
+  view.live(vertices);api.thickness?.(vertices);
   if(stroke.dragInks?.length){
    const {s,motion}=api.state();
    if(s)view.painted(s,advect(s,base,{vertices},stroke,motion),true);
@@ -85,7 +100,7 @@ export function paintInput(view,api){
   const loop=simplifyLoop(pixels.map(p=>[(p[0]-mid[0])/sp,(mid[1]-p[1])/sp]),Math.max(.025,.85/sp));
   return {point:anchor.toArray(),normal:toWorld(0,0,1).toArray(),right:toWorld(1,0,0).toArray(),loop};
  }
- function update(p){
+ function update(p,force=1){
   if(drag.lasso){
    if(dist(drag.pixels.at(-1),p)<2)return;
    drag.pixels.push(p);if(drag.pixels.length>512)drag.pixels=drag.pixels.filter((_,i)=>!(i%2));
@@ -95,7 +110,8 @@ export function paintInput(view,api){
   const {start,stroke,picker,mode}=drag;
   const dx=p[0]-start[0],dy=p[1]-start[1];
   if(stroke.brush==='grab'||stroke.brush==='bend'){
-   const delta=mode==='screen'?new Vector3(dx,-dy,0).applyQuaternion(camera.quaternion):
+   const delta=mode==='auto'&&stroke.brush==='grab'?pullToward(dx,dy,stroke.path[0].slice(3),camera.quaternion):
+    mode==='auto'||mode==='screen'?new Vector3(dx,-dy,0).applyQuaternion(camera.quaternion):
     mode==='normal'?new Vector3(...stroke.path[0].slice(3)).multiplyScalar(-dy):
     new Vector3().setComponent('XYZ'.indexOf(mode),Math.abs(dx)>Math.abs(dy)?dx:-dy);
    stroke.delta=delta.divideScalar(scale()).clampLength(0,stroke.radius*2).toArray().map(rounded);
@@ -111,9 +127,10 @@ export function paintInput(view,api){
     const q=[last[0]+(p[0]-last[0])*i/count,last[1]+(p[1]-last[1])*i/count];
     const hit=picker.hit(q);if(!hit)continue;
     if(dist(stroke.path.at(-1),hit.point)<stroke.radius*.09)continue;
-    drag.pixels.push(q);stroke.path.push(sample(hit));
+    drag.pixels.push(q);stroke.path.push(sample(hit));stroke.press?.push(force);
     if(stroke.path.length>192){
      stroke.path=stroke.path.filter((_,i)=>i%2===0);
+     if(stroke.press)stroke.press=stroke.press.filter((_,i)=>i%2===0);
      drag.pixels=drag.pixels.filter((_,i)=>i%2===0);
     }
    }
@@ -123,7 +140,7 @@ export function paintInput(view,api){
  }
  function finish(e,abort=false){
   if(!drag||e&&e.pointerId!==drag.id)return;
-  if(e){consume(e);if(!abort)update(pos(e));}
+  if(e){consume(e);if(!abort)update(pos(e),drag.stroke?.press?.at(-1));}
   const {stroke,base,picker,id,lasso,pixels,guards,floor}=drag;
   drag=null;cancelAnimationFrame(frame);frame=0;
   picker?.dispose();controls.enabled=true;
@@ -169,6 +186,10 @@ export function paintInput(view,api){
   if(brush==='flowGuide')stroke.radius=2;
   const state=api.state();
   if(state.easy&&s.protectFace!==false&&hasExpression(s)&&!['mask','flowGuide'].includes(brush))stroke.protectFace=true;
+  if(e.pointerType==='pen'){
+   t.penSeen=true;
+   if(t.penPressure!==false&&pressed.includes(brush))stroke.press=[penForce(e.pressure)];
+  }
   trackInks(s,t,stroke);
   if(patterns.includes(brush))Object.assign(stroke,{spacing:t.spacing,depth:t.reliefDepth,invert:t.invert});
   if(brush==='scale'){
@@ -195,7 +216,7 @@ export function paintInput(view,api){
   if(!s||!t.brush||forming(t.brush)||busy)return;
   if(drag&&drag.id!==e.pointerId)return;
   const p=pos(e);ring(p,t);
-  if(drag){consume(e);update(p);}
+  if(drag){consume(e);update(p,penForce(e.pressure));}
  });
  on('pointerleave',()=>{if(!drag&&!clay.dragging())hide();});
  on('pointerup',e=>finish(e));on('pointercancel',e=>finish(e,true));on('lostpointercapture',e=>finish(e,true));

@@ -1,4 +1,4 @@
-import {manualGroups,manuals,searchManuals} from './manual-catalog.js';
+import {manualGroups,manuals,searchManuals,findTasks} from './manual-catalog.js';
 import {lessonGroup} from './manual-lessons.js';
 import {currentHint} from './manual-context.js';
 import {createCoach} from './manual-coach.js';
@@ -70,7 +70,7 @@ function makeReader(){
   return b;
  }
  function article(key){
-  const {summary,first,steps,example,fix,links,notice,noticeTitle,topics,choices,techniques}=manuals[key];
+  const {summary,first,steps,example,fix,links,notice,noticeTitle,topics,choices,techniques,tasks}=manuals[key];
   const intro=element('div',null,'manual-intro');
   intro.append(element('p',summary));
   let note;
@@ -109,7 +109,9 @@ function makeReader(){
   help.append(element('h3','うまくいかないとき'),element('p',fix));
   if(key==='start')page.append(lessonsLink());
   if(topics)page.append(element('p','「見ながら作業」で手順を小窓にできます。下の各手順から使う機能の説明も読めます。','manual-howto'));
-  page.append(intro,start,element('h3','操作手順'),instructions);
+  page.append(intro);
+  if(tasks)page.append(taskFinder(tasks));
+  page.append(start,element('h3','操作手順'),instructions);
   if(choices){
    page.append(element('h3','目的に合う作り方を選ぶ'));
    for(const [title,body] of choices){
@@ -137,6 +139,22 @@ function makeReader(){
   }
   if(key!=='start')page.append(lessonsLink());
   page.append(action(coach?.lesson?'小窓に戻る':'操作に戻る',exit,'manual-return'));
+ }
+ // A long page is easier to enter by goal than by feature name.
+ function taskFinder(tasks){
+  const box=element('div',null,'manual-tasks'),input=element('input'),list=element('div'),count=element('p',null,'manual-count');
+  input.type='text';input.setAttribute('role','searchbox');input.autocomplete='off';
+  input.placeholder='例　目、穴、倒れる、しっぽ';input.setAttribute('aria-label','やりたいことを検索');
+  count.setAttribute('role','status');
+  const rows=tasks.map(([title,body])=>{
+   const row=element('details');row.append(element('summary',title),element('p',body));list.append(row);return row;
+  });
+  input.oninput=()=>{
+   const found=findTasks(tasks,input.value);
+   rows.forEach((row,i)=>{row.hidden=!found.includes(i);row.open=!!input.value.trim()&&found.length<4&&found.includes(i);});
+   count.textContent=!input.value.trim()?'':found.length?found.length+'件':'見つかりませんでした。短い言葉で試すか、上の「目次・検索」をお使いください。';
+  };
+  box.append(element('h3','やりたいことから探す'),input,count,list);return box;
  }
  function directory(){
   const input=element('input');input.type='search';input.autocomplete='off';

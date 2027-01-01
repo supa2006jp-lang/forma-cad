@@ -1,0 +1,53 @@
+name: Organic modeling checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: organic-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [start, tools, beginner, surface-tools, clay, design, atelier, tutorial, ux]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: mkdir -p tmp
+      - run: node tests/organic-browser.mjs --${{ matrix.suite }}
+        env:
+          FORMA_BROWSER: chrome
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: organic-${{ matrix.suite }}
+          path: tmp
+          if-no-files-found: ignore

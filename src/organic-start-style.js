@@ -4,7 +4,6 @@ export const startStyle=String.raw`
 #organic-dialog.og-at-home[open]{grid-template-rows:auto minmax(0,1fr)}
 #organic-dialog.og-at-home :is(.og-tabs,.og-steps,.og-foot,.og-body,.og-title [data-start],.og-title [data-extra],.og-title [data-beginner],.og-title small){display:none!important}
 #organic-dialog.og-at-home .og-title{padding:13px 23px;border-bottom:1px solid #dce7e8}
-#organic-dialog.og-at-home .og-title strong::after{display:none}
 #organic-dialog[open] .og-title [data-action=close]{margin-left:auto}
 #organic-dialog .og-home-other [data-practice-name]::before{content:"チュートリアル"}
 @media(max-width:660px){#organic-dialog .og-home-other [data-practice-name]::before{content:"練習"}}

@@ -12,7 +12,7 @@ export const quickHints={
  clayRemove:'立体の表面を押してくり抜きます。円柱・立方体は裏まで貫通させられます。',
  clayTube:'立体から外へ線を引きます。始点が根元になり、離した場所が先端になります。',
  clayPuff:'ひと筆で囲みます。離すと線が閉じて、手前と奥にふくらみます。',
- grab:'表面を押したまま、伸ばす方向にドラッグします。',
+ grab:'輪郭の端をつまんで外へ引くと、角やしっぽになります。正面をつまむと手前に盛り上がります。',
  bend:'先端をつまみ、横にドラッグします。ブラシの内側が弧を描いて曲がります。',
  inflate:'表面を軽くなぞります。重ねると少しずつ高くなります。',
  deflate:'くぼませたい所を短くなぞります。小さく削るときは半径を小さくします。',
@@ -41,7 +41,8 @@ export const steadyControl=t=>'<label class="og-mold-shift og-steady"><span>手�
 export const colorControl=t=>'<div class="og-ink-choice">'+check('useInk','粘土の色を指定',t.useInk)+
  '<input type="color" data-mold="formInk" value="'+t.formInk+'" aria-label="粘土の色"></div>';
 export function checks(t){
- return (['grab','bend'].includes(t.brush)?check('adaptive','伸びた面を自動で細かくする',t.adaptive):'')+
+ return (t.penSeen&&['inflate','deflate','smooth','restore'].includes(t.brush)?check('penPressure','ペンの筆圧で強さを変える',t.penPressure!==false):'')+
+ (['grab','bend'].includes(t.brush)?check('adaptive','伸びた面を自動で細かくする',t.adaptive):'')+
  '<div class="og-wall-control">'+check('warnThin','薄い部分を赤く表示',t.warnThin)+
   (t.warnThin?field('warnMm','厚みの目安',t.warnMm,.1,30):'')+'</div>';
 }

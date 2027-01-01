@@ -70,7 +70,7 @@ export function preparePanel(way,seed,s,tool,bodies,drawing){
 const brushCopy={
  bend:['曲げる',quickHints.bend],
  restore:['部分を戻す',quickHints.restore],
- grab:['表面を伸ばす','表面を押したまま、伸ばしたい方向へゆっくりドラッグします。'],
+ grab:['表面を伸ばす','輪郭の端をつまんで外へ引くと、角やしっぽになります。正面をつまむと手前に盛り上がります。'],
  inflate:['膨らませる（盛る）','ふくらませたい所を軽くなぞります。重ねると少しずつ高くなります。'],
  deflate:['へこませる（くぼめる）','くぼませたい所を短くなぞります。小さなブラシで細かく調整できます。'],
  smooth:['滑らかにする（ならす）','凹凸が気になる所を短くなぞって滑らかにします。']
@@ -89,6 +89,6 @@ export function sculptPanel(way,tool,changed,s){
    range('power','強さ',tool.power,1,100,'%')+
    '<label class="og-setting"><input type="checkbox" data-origin-mirror '+(tool.brushMirror?'checked':'')+'>左右同時に加工する</label>'+
    checks(tool)+button('off',way==='ink'&&!s.pillow?'点の編集に戻る':'ブラシを終了','class="og-wide"'):'')+
-  note('右クリックでブラシを変更できます。余白で回転し、形が整ったら「仕上げへ」。')+
+  note('余白で回転、右クリックでブラシを変更。キーは 1〜8 で道具、[ ] で半径です。形が整ったら「仕上げへ」。')+
   '<div class="og-revert"><button type="button" data-beginner="reset" class="og-wide" '+(changed?'':'disabled')+'>調整前の形に戻す</button></div>';
 }

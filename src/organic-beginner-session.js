@@ -127,7 +127,8 @@ export function beginnerSession(dialog,initial,editing,tool,ui){
   switcher.hidden=mode!=='shape'||on&&!hasShape(s);switcher.disabled=busy;
   dialog.dataset.path=on?way:'';
   if(on)labelSteps();
-  switcher.textContent=on?'通常編集':'かんたん';
+  for(const [i,part] of [...switcher.children].entries())part.toggleAttribute('data-current',on===!i);
+  switcher.setAttribute('aria-label',on?'かんたんで編集中。押すと通常編集に切り替え':'通常編集中。押すとかんたんに切り替え');
   switcher.title=on?'今の形を保ったまま、すべての機能を使う':'今の形を保ったまま、3つの手順で進める';
   dialog.classList.toggle('og-easy',on);
   dialog.dataset.step=on?String(page):'';

@@ -1,3 +1,4 @@
+import {groupOf} from '../src/organic-design-fields.js';
 import fs from 'node:fs/promises';
 import {binaryStlReport} from './stl-topology.mjs';
 import {unzipSync} from 'three/addons/libs/fflate.module.js';
@@ -6,7 +7,7 @@ export async function petUI({page,assert,q,ready,save,show,commit,load,defaults}
  const d=page.locator('#organic-dialog'),by=k=>q('[data-design="'+k+'"]'),v=k=>q('[data-val="'+k+'"]');
  page.setDefaultTimeout(70000);await fs.mkdir('tmp',{recursive:true});
  const press=async b=>{await b.click();await ready();};
- const tap=k=>press(q('[data-beginner="'+k+'"]')),act=k=>press(by(k)),tab=k=>act('tab:'+k);
+ const tap=k=>press(q('[data-beginner="'+k+'"]')),act=k=>press(by(k)),tab=async k=>{const g=q('[data-design="group:'+groupOf(k)+'"]');if(await g.count()&&await g.getAttribute('aria-pressed')!=='true')await g.click();return act('tab:'+k);};
  const pick=async (k,a)=>{await q('[data-opt-design="'+k+'"]').selectOption(a);await ready();};
  const capture=async (key,target=null)=>{
   if(target)await target.evaluate(el=>el.scrollIntoView({block:'center'}));

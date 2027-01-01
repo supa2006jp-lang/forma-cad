@@ -8,7 +8,7 @@ const count=g=>g.index?.count??g.attributes.position.count;
 const value=(g,i)=>g.index?g.index.getX(i):i;
 function supported(mesh){
  const g=mesh.geometry;
- return mesh.isMesh&&!mesh.isInstancedMesh&&!g.attributes.color&&g.attributes.normal&&
+ return mesh.isMesh&&!mesh.isInstancedMesh&&!g.attributes.color&&!g.attributes.smoothNormal&&g.attributes.normal&&
   g.drawRange.start===0&&g.drawRange.count>=count(g)&&!g.morphAttributes.position&&
   !mesh.userData.qrColors&&!mesh.children.some(c=>c.userData.volumeColor)&&
   mesh.material?.isMeshStandardMaterial&&count(g)>=3;

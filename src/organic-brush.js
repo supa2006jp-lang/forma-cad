@@ -71,6 +71,7 @@ export function readGestures(strokes=[]){
    throw Error('部分サイズの中心・方向と倍率（30〜170%）を確認してください。');
   if((s.brush==='refine'||s.brush==='rebuild')&&!limit(s.edge,.08,100))throw Error('細分化する辺の長さは0.08〜100 mmです。');
   if(s.adaptive!=null&&(typeof s.adaptive!=='boolean'||!['grab','bend'].includes(s.brush)))throw Error('伸ばした面の自動補正を確認してください。');
+  if(s.press!=null&&(!Array.isArray(s.press)||s.press.length!==s.path.length||s.press.some(x=>!limit(x,.01,1))))throw Error('筆圧の記録を確認してください。');
   if(s.detail!=null&&typeof s.detail!=='boolean')throw Error('表面の細分化を確認してください。');
  }
  return strokes;
@@ -116,6 +117,7 @@ export function paintSurface(mesh,stroke,guards=[],data=surfaceData(mesh),floor=
  const weights=new Float64Array(v.length/3),seeds=new Set();
  const close=detailBrushes.includes(brush)?new Float64Array(v.length):null;
  const pattern=patterns.includes(brush),samples=pattern?new Map():null;
+ const press=stroke.press?.length===path.length?stroke.press:null;
  let length=0;
  for(let j=0;j<path.length;j++){
   const a=path[j],b=path[j+1]||a;
@@ -136,7 +138,8 @@ export function paintSurface(mesh,stroke,guards=[],data=surfaceData(mesh),floor=
    const d=x*x+y*y+z*z;
    if(d<best){near=i/3;best=d;}
    const u=1-Math.sqrt(d2)/r;
-   const weight=fade(brush==='restore'?Math.min(1,u*1.55):u)*clamp((facing+.04)*4)*depthWeight(stroke,x-dx*k,y-dy*k,z-dz*k);
+   const weight=fade(brush==='restore'?Math.min(1,u*1.55):u)*clamp((facing+.04)*4)*depthWeight(stroke,x-dx*k,y-dy*k,z-dz*k)*
+    (press?press[j]+((press[j+1]??press[j])-press[j])*k:1);
    if(close&&weight>weights[i/3]){
     close[i]=x-dx*k;close[i+1]=y-dy*k;close[i+2]=z-dz*k;
    }
