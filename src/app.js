@@ -536,6 +536,7 @@ import {createThreadDisplayTool} from './thread-display-tool.js';
 let threadDisplayTool=null;
 import {createProjectFileTarget} from './project-file-target.js';
 import {projectLibraryEntry} from './project-library-store.js';
+import {heavyOrganic} from './project-weight.js';
 import {createIdleCompression,canPrepareArchive} from './idle-compression.js';
 import {prepareLightweightArchive,encodeProjectDocument,decodeProjectDocument,displayVerification,restoredDisplay} from './document-jobs.js';
 import {createProjectCompactor} from './project-compact.js';
@@ -3339,7 +3340,9 @@ async function saveProjectAs(compress){
  }catch(error){projectSaveError=error.message;notify('保存できません: '+error.message);}
  finally{projectFileControls(false);}
 }
-$('save').onclick=()=>saveProjectAs(false);
+// Organic shapes carry thousands of CAD faces. Compress them without being
+// asked; every FORMA CAD version that reads 軽量保存 opens the same file.
+$('save').onclick=()=>saveProjectAs(heavyOrganic(features));
 compressedSaveButton.onclick=()=>saveProjectAs(true);
 $('save-overwrite').onclick=async()=>{
  if(projectSaving||projectFileTarget.busy)return;

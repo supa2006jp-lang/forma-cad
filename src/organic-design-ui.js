@@ -30,6 +30,7 @@ import {createTextFontLibrary,DEFAULT_TEXT_FONT} from './text-fonts.js';
 import {designStyle} from './organic-design-style.js';
 
 const fonts=createTextFontLibrary(parseTextFont);
+const guidedPaths=['clay','ink','basics','solid','photo'];
 const tabBar=(list,key)=>{
  const tab=k=>button('tab:'+k,tabNames[k],'aria-pressed="'+(key===k)+'"');
  // A short list needs no second level.
@@ -62,11 +63,12 @@ export function designDock(d,ui){
  const style=document.createElement('style');style.textContent=designStyle;d.append(style);
  const root=document.createElement('div');root.className='og-design';root.hidden=true;
  ui.el('.og-beginner').before(root);
- root.innerHTML='<div class="od-topline"><button type="button" data-design="open" aria-expanded="false" aria-controls="od-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 11-11 4 4L8 20H4zM12 8l4 4M5 2v7M1.5 5.5h7M19 14v7M15.5 17.5h7"/></svg>作品アレンジ<span></span></button><button type="button" data-design="clay" title="輪郭をつかんで4つの角度から編集">輪郭・4画面</button></div>'+
+ root.innerHTML='<div class="od-topline"><button type="button" data-design="tune" aria-pressed="true" hidden>基本の調整</button><button type="button" data-design="open" aria-expanded="false" aria-controls="od-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="m4 16 11-11 4 4L8 20H4zM12 8l4 4M5 2v7M1.5 5.5h7M19 14v7M15.5 17.5h7"/></svg>作品アレンジ<span></span></button><button type="button" data-design="clay" title="輪郭をつかんで4つの角度から編集">輪郭・4画面</button></div>'+
   '<div id="od-panel" hidden><div class="od-dual"><span>正面と右面を並べて編集</span><button type="button" aria-pressed="false" data-design="dual">2画面</button></div><div class="od-tabs"></div><div class="od-fields"></div><p role="status" class="od-alert" hidden></p></div>';
  const el=sel=>root.querySelector(sel);
  const opener=el('[data-design=open]'),panel=el('#od-panel'),bar=el('.od-tabs'),body=el('.od-fields'),alert=el('.od-alert');
  let reopen,printRecords,open=false,key='',prior='',lastMesh,serial=0,priorS,job,stopPhoto;
+ const tune=el('[data-design=tune]');let lastBrush='';
  function invalidate(){stopPhoto?.();stopPhoto=null;serial++;job?.abort();job=null;}
  const prefs={radius:10,power:80,view:'front',mirror:false,proof:'face',cropMode:'box',cropView:'front',depth:100,clip:null,whole:false,angle:45};
  const visited={};
@@ -75,17 +77,24 @@ export function designDock(d,ui){
   alert.hidden=!msg;alert.textContent=msg;
  }
  function refresh(force=false){
-  const {s,mode,busy,mesh,step,ready,info}=ui.read();
+  const {s,mode,busy,mesh,step,ready,info,brush}=ui.read();
+  // The animal editor and this dock are two pages of one column. Showing one
+  // at a time keeps both within reach. A brush brings its own settings back.
+  const paged=mode==='shape'&&step.easy&&step.page>1&&!guidedPaths.includes(d.dataset.path)&&!s.proofPiece;
+  if(paged&&brush&&!lastBrush)open=false;
+  lastBrush=brush||'';
   root.hidden=mode!=='shape'||!!(step.easy&&step.page===1&&!s.proofPiece);
   root.inert=busy;
   const clay=el('[data-design=clay]');clay.hidden=!!s.proofPiece;clay.disabled=!ready||!mesh?.vertices;
-  if(root.hidden){reopen=null;prior='';invalidate();pair.toggle(false);return;}
+  if(root.hidden){d.classList.remove('og-arranging');reopen=null;prior='';invalidate();pair.toggle(false);return;}
   if(s.proofPiece&&!priorS?.proofPiece){open=true;key='proof';}
   priorS=s;
   const list=tabs(s);
   if(!list.includes(key))key=list[0];
   visited[groupOf(key)]=key;
   opener.setAttribute('aria-expanded',String(open));panel.hidden=!open;
+  root.classList.toggle('od-paged',paged);d.classList.toggle('og-arranging',paged&&open);
+  tune.hidden=!paged;tune.textContent=step.page===3?'仕上がり':'基本の調整';tune.setAttribute('aria-pressed',String(!open));
   opener.querySelector('span').textContent=s.proofPiece?'部分試し刷り':list.includes('parts')?'パーツ・輪郭・グッズ':list.map(x=>tabNames[x]).slice(0,3).join('・');
   if(!open){prior='';invalidate();pair.toggle(false);return;}
   el('.od-dual').hidden=!!s.proofPiece;
@@ -217,6 +226,7 @@ export function designDock(d,ui){
    const [action,k]=(b.dataset.design||'').split(':');
    switch(action){
     case 'open':open=!open;refresh(true);return;
+    case 'tune':open=false;refresh(true);return;
     case 'kit':{
      if(k==='clear')ui.operation(s=>{delete s.kit;},true);
      else if(k==='set'){if(ui.operation(s=>applyKit(el,body,val,s),true))refresh(true);}

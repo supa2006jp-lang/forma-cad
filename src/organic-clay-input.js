@@ -181,7 +181,7 @@ export function clayInput(view,api){
   const {s,tool:t,busy,ready}=api.state();
   if(!s||!forming(t.brush)||e.button||!e.isPrimary||busy)return;
   const p=pos(e),puff=t.brush==='clayPuff',line=t.brush==='clayTube';
-  if(!ready&&!(puff&&!hasShape(s))){consume(e);api.note('プレビューの完了を待ってください。');return;}
+  if(!ready&&!(puff&&!hasShape(s))){consume(e);api.wait();return;}
   const hit=view.hit(p);
   if(!puff&&!hit)return;
   consume(e);

@@ -67,7 +67,7 @@ export function brushReview(d,view,ui){
   blocked=[];box.hidden=true;toggle.hidden=false;
   if(prior?.isConnected&&d.contains(prior))prior.focus({preventScroll:true});
   preview(base,stroke,apply?vertices:base.vertices);
-  if(apply){if(!ui.commit(stroke))preview(base,stroke,base.vertices);}
+  if(apply){if(!ui.commit(stroke,{...base,vertices}))preview(base,stroke,base.vertices);}
   else ui.note('この一筆を取り消しました。');
  }
  tray.addEventListener('click',e=>{
@@ -90,5 +90,5 @@ export function brushReview(d,view,ui){
   }
   return true;
  }
- return {open,sync,review,finish,key};
+ return {open,reviewing:()=>on,sync,review,finish,key};
 }

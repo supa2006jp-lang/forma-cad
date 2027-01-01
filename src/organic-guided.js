@@ -35,9 +35,36 @@ export function initialRoute(){
  try{const v=localStorage.getItem(key);if(Object.hasOwn(routes,v))return v;}catch{}
  return 'all';
 }
+// Seven everyday pages stay in sight; the rest is grouped by purpose.
+export const mainPages=['base','move','surface','parts','colors','poses','print'];
+export const moreGroups=[
+ ['形を細かく決める',['width','line','outlines','face','library','flow']],
+ ['分けて印刷する',['slices','assembly','figure']],
+ ['記録と整理',['layers','save']]
+];
+const moreKey='forma.organic.more-pages.v1';
+let moreOpen=false;
+try{moreOpen=localStorage.getItem(moreKey)==='open';}catch{}
+const pageButton=k=>'<button type="button" data-panel="'+k+'">'+pages[k]+'</button>';
 export function nav(){
  return '<div class="og-route"></div><div class="og-nav" role="group" aria-label="造形の設定">'+
-  Object.entries(pages).map(([k,n])=>'<button type="button" data-panel="'+k+'">'+n+'</button>').join('')+'</div>';
+  mainPages.map(pageButton).join('')+
+  '<button type="button" data-more-pages aria-expanded="'+moreOpen+'">その他</button>'+
+  '<div class="og-more-pages" '+(moreOpen?'':'hidden')+'>'+moreGroups.map(([name,keys])=>
+   '<div role="group" aria-label="'+name+'"><small>'+name+'</small>'+keys.map(pageButton).join('')+'</div>').join('')+'</div></div>';
+}
+export function toggleMore(host,open=!moreOpen){
+ moreOpen=open;try{localStorage.setItem(moreKey,open?'open':'closed');}catch{}
+ const button=host.querySelector('[data-more-pages]');if(!button)return;
+ button.setAttribute('aria-expanded',String(open));host.querySelector('.og-more-pages').hidden=!open;
+}
+// A closed list still has to say which of its pages is showing.
+export function markMore(host,panel){
+ const button=host.querySelector('[data-more-pages]');if(!button)return;
+ const inside=Object.hasOwn(pages,panel)&&!mainPages.includes(panel);
+ button.textContent=inside?pages[panel]:'その他';
+ button.title=inside?'その他の設定から「'+pages[panel]+'」を表示中':'その他の設定';button.setAttribute('aria-label',inside?'その他の設定（'+pages[panel]+'を表示中）':'その他の設定');
+ button.toggleAttribute('data-current',inside);
 }
 export function changeRoute(t,k,value,go){
  if(k==='route'){
@@ -53,7 +80,7 @@ export function changeRoute(t,k,value,go){
 }
 export function updateRoute(host,t,hasSources){
  const a=routes[t.route],i=a?.indexOf(t.panel)??-1,bar=host.querySelector('.og-route');
- host.querySelector('.og-nav').hidden=!!a;
+ host.querySelector('.og-nav').hidden=!!a;markMore(host,t.panel);
  const picks=t.route==='animal'?['cub','body','ear','limb']:t.route==='person'?['doll','body','limb']:null;
  for(const n of host.querySelectorAll('.og-presets [data-preset]'))n.hidden=!!picks&&!picks.includes(n.dataset.preset);
  const showSource=t.route==='existing'&&t.panel==='surface';
