@@ -218,7 +218,15 @@ export const organicStyle=String.raw`
 #organic-dialog .og-paint[data-mode=mask] circle{stroke:#6547b1;fill:#8865ea40}
 #organic-dialog .og-paint[data-mode=guard] circle{stroke:#6b48bf;fill:#664bc02c}
 #organic-dialog .og-paint polyline{fill:none;stroke:#ffe7a1;stroke-linecap:round;stroke-width:2px;stroke-linejoin:round}
-#organic-dialog .og-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:4px;top:0}
+#organic-dialog .og-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:4px;top:0}
+#organic-dialog .og-nav [data-more-pages]::after{content:" ＋"}
+#organic-dialog .og-nav [data-more-pages][aria-expanded=true]::after{content:" −"}
+#organic-dialog .og-nav [data-more-pages]{overflow:hidden;text-overflow:ellipsis}
+#organic-dialog .og-nav [data-more-pages][data-current]{color:#075f59;font-weight:700}
+#organic-dialog .og-more-pages{grid-column:1/-1;border-top:1px solid #d3e0e4;margin-top:3px;padding-top:3px}
+#organic-dialog .og-more-pages[hidden]{display:none}
+#organic-dialog .og-more-pages>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-bottom:3px}
+#organic-dialog .og-more-pages small{grid-column:1/-1;font-size:11.5px;color:#4d6873;padding:3px 6px 0}
 #organic-dialog .og-nav button{padding:6px 1px}
 #organic-dialog .og-pads{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0 10px}
 #organic-dialog .og-pads b{font-size:13px;font-weight:600}
@@ -249,6 +257,8 @@ export const organicStyle=String.raw`
 }
 #organic-dialog .og-nav{isolation:isolate}
 #organic-dialog .og-nav:before{content:"";position:absolute;inset:-18px 0 -4px;background:#fff;box-shadow:3px 0 white,-3px 0 white;z-index:-2}
+/* An opened list is tall. Let it scroll away instead of covering the tools. */
+#organic-dialog .og-nav:has(.og-more-pages:not([hidden])){position:relative}
 #organic-dialog .og-nav:after{content:"";position:absolute;inset:0;border-radius:9px;background:#edf3f6;z-index:-1}
 #organic-dialog .og-inks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #organic-dialog .og-inks input[type=color]{display:block;height:33px;background:#fff;border:1px solid #c2d5dd;border-radius:6px;cursor:pointer;padding:1px}

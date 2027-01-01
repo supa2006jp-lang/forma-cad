@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [start, tools, beginner, surface-tools, clay, design, atelier, tutorial, ux]
+        suite: [start, tools, beginner, surface-tools, clay, design, atelier, tutorial, ux, flow]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7

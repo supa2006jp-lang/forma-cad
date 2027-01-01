@@ -5,6 +5,14 @@ export const designStyle=String.raw`
 #organic-dialog .og-design [data-design=open][aria-expanded=true]:after{content:'−'}
 #organic-dialog .og-design [data-design=open] svg{width:17px;height:17px;flex:none}
 #organic-dialog .og-design [data-design=open] span{flex:1;color:#437373;font-size:11px;font-weight:500;margin-left:3px}
+#organic-dialog .og-design [data-design=tune][hidden]{display:none}
+#organic-dialog.og-arranging .og-beginner{display:none!important}
+#organic-dialog .og-design.od-paged{border:0;border-radius:0;overflow:visible}
+#organic-dialog .og-design.od-paged .od-topline{display:flex;gap:4px;padding:4px;background:#e4eeee;border-radius:10px}
+#organic-dialog .og-design.od-paged .od-topline button{flex:1 1 0;width:auto;justify-content:center;text-align:center;border:0;border-radius:7px;background:transparent;color:#3f5f68;font-size:13px;font-weight:600;padding:8px 6px;margin:0}
+#organic-dialog .og-design.od-paged .od-topline :is([data-design=tune][aria-pressed=true],[data-design=open][aria-expanded=true]){background:#fff;color:#075f56;font-weight:700;box-shadow:0 1px 3px #0b40402e}
+#organic-dialog .og-design.od-paged .od-topline [data-design=open]:after,#organic-dialog .og-design.od-paged .od-topline [data-design=open][aria-expanded=true]:after,#organic-dialog .og-design.od-paged [data-design=open] :is(span,svg){content:none;display:none}
+#organic-dialog .og-design.od-paged #od-panel{padding:12px 0 0}
 #organic-dialog .og-design #od-panel{padding:10px}
 #organic-dialog .og-design .od-tabs,#organic-dialog .og-design .od-choices{display:flex;align-items:stretch;gap:5px;flex-wrap:wrap;margin:0 0 8px}
 #organic-dialog .og-design .od-tabs button,#organic-dialog .og-design .od-choices>*{flex:1 1 auto;min-width:0;padding:6px;font-size:12px}

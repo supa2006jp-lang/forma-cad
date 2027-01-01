@@ -9,7 +9,7 @@ import {brushMask} from './organic-mask.js';
 import {Vector3} from 'three';
 import {simplifyLoop} from './organic-regions.js';
 import {patterns} from './organic-relief.js';
-import {paintPair,readGestures,readGuards,surfaceData} from './organic-brush.js';
+import {detailBrushes,paintPair,readGestures,readGuards,surfaceData} from './organic-brush.js';
 import {padPoints} from './organic-panels.js';
 import {limit,rounded} from './organic-edit.js';
 
@@ -32,6 +32,15 @@ const sample=h=>[...h.point,...h.normal].map(v=>Math.round(v*1e5)/1e5);
 // Dragging tools use a distance, and patterns a height in mm.
 const pressed=['inflate','deflate','smooth','restore','ridge','groove'];
 const svgNS='http://www.w3.org/2000/svg';
+// These strokes only move the existing skin, so another one can start from the
+// shown surface while the previous one is still being verified.
+export const followable=new Set([...pressed,'grab','bend',...detailBrushes,...patterns]);
+// The touched point stays under the cursor. Strength and radius decide how far
+// a single pull may reach.
+export function pullDelta(delta,radius,strength){
+ const wanted=delta.length(),reach=radius*2*strength;
+ return {delta:delta.clone().divideScalar(strength).clampLength(0,radius*2),reach,part:wanted>reach?reach/wanted:1};
+}
 export function paintInput(view,api){
  const {canvas,camera,controls}=view;
  const clay=clayInput(view,api);
@@ -114,9 +123,18 @@ export function paintInput(view,api){
     mode==='auto'||mode==='screen'?new Vector3(dx,-dy,0).applyQuaternion(camera.quaternion):
     mode==='normal'?new Vector3(...stroke.path[0].slice(3)).multiplyScalar(-dy):
     new Vector3().setComponent('XYZ'.indexOf(mode),Math.abs(dx)>Math.abs(dy)?dx:-dy);
-   stroke.delta=delta.divideScalar(scale()).clampLength(0,stroke.radius*2).toArray().map(rounded);
-   track.setAttribute('points',[start,p].join(' '));
-   api.note(stroke.brush==='bend'?'曲げる ・ 先端を動かす方向へドラッグ':'伸ばす距離　'+(Math.hypot(...stroke.delta)*stroke.strength).toFixed(2)+' mm');
+   delta.divideScalar(scale());
+   if(stroke.brush==='bend'){
+    stroke.delta=delta.clampLength(0,stroke.radius*2).toArray().map(rounded);
+    track.setAttribute('points',[start,p].join(' '));
+    api.note('曲げる ・ 先端を動かす方向へドラッグ');
+   }else{
+    const pull=pullDelta(delta,stroke.radius,stroke.strength);
+    stroke.delta=pull.delta.toArray().map(rounded);
+    track.setAttribute('points',[start,[start[0]+dx*pull.part,start[1]+dy*pull.part]].join(' '));
+    api.note('伸ばす距離　'+(Math.hypot(...stroke.delta)*stroke.strength).toFixed(1)+' mm'+
+     (pull.part<1?'　一度に伸ばせる上限です。続けてもう一度引くか、半径か強さを上げてください。':''));
+   }
   }else{
    const last=drag.pixels.at(-1),length=Math.hypot(last[0]-p[0],last[1]-p[1]);
    if(length<1.5)return;
@@ -139,7 +157,11 @@ export function paintInput(view,api){
   proposal();
  }
  function finish(e,abort=false){
-  if(!drag||e&&e.pointerId!==drag.id)return;
+  if(!drag)return;
+  try{complete(e,abort);}finally{if(!drag)api.idle?.();}
+ }
+ function complete(e,abort){
+  if(e&&e.pointerId!==drag.id)return;
   if(e){consume(e);if(!abort)update(pos(e),drag.stroke?.press?.at(-1));}
   const {stroke,base,picker,id,lasso,pixels,guards,floor}=drag;
   drag=null;cancelAnimationFrame(frame);frame=0;
@@ -161,18 +183,19 @@ export function paintInput(view,api){
    view.live(base.vertices);api.note('表面を押したまま、動かしたい方向にドラッグしてください。');return;
   }
   // Keep the visible dab until the worker returns its verified mesh.
+  let after=null;
   if(!['refine','rebuild'].includes(stroke.brush)){
-   const vertices=paintPair(base,stroke,api.state().s,guards,undefined,floor).vertices;
+   const vertices=after=paintPair(base,stroke,api.state().s,guards,undefined,floor).vertices;
    if(api.review?.({base,stroke,vertices,preview:live}))return;
    view.live(vertices);
   }
-  if(!api.commit(stroke))live(base,stroke,base.vertices);
+  if(!api.commit(stroke,after&&{...base,vertices:after}))live(base,stroke,base.vertices);
  }
  on('pointerdown',e=>{
   if(drag){consume(e);return;}
   const {s,tool:t,ready,base,busy}=api.state(),brush=t.brush;
   if(!s||!brush||forming(brush)||e.button!==0||!e.isPrimary||busy)return;
-  if(!ready||!base){consume(e);api.note('プレビューができてから表面を選んでください。');return;}
+  if(!base||!ready&&!followable.has(brush)){consume(e);api.wait();return;}
   const p=pos(e);
   if(brush==='flowOutline'||brush==='patch'||brush==='region'&&t.regionMode==='lasso'){
    consume(e);hide();layer.dataset.mode='lasso';drag={id:e.pointerId,lasso:true,pixels:[p]};

@@ -144,7 +144,11 @@ export function finishOrganic(base,s,mechanical,progress,info){
  return embossExpression(mesh,s,mechanical,safe);
 }
 function finishStrokes(base,s,mechanical,progress,info){
- const strokes=readGestures(s.surface).filter(p=>!p.hidden).map(layer=>layer.pins&&info?followed(info,layer):layer);
+ const shown=readGestures(s.surface).map((layer,i)=>({layer,i})).filter(p=>!p.layer.hidden);
+ const strokes=shown.map(({layer})=>layer.pins&&info?followed(info,layer):layer);
+ // Only brand-new strokes of a preview may be refused. A saved one that no
+ // longer fits must still be reported instead of vanishing.
+ const trial=new Set(s.type==='organicPreview'?s.trial:[]),refused=new Set();
  if(!strokes.length){
   const colors=sourceColors(s.meshSource,base);
   return colors?{...base,colors}:base;
@@ -170,6 +174,8 @@ function finishStrokes(base,s,mechanical,progress,info){
   const stroke=projectGesture(mesh,strokes[i]);
   if(!stroke||stroke.detached){stats.unchanged++;stats.detached=(stats.detached||0)+1;continue;}
   progress?.({stage:'表面の加工と保護を確認しています',current:i+1,total:strokes.length});
+  const before=trial.has(shown[i].i)?{mesh,rest,motion,colors,stats:{...stats}}:null;
+  try{
   const mask=brushMask(masked,null,stroke),guards=mask?[...mechanical,mask]:[...mechanical];
   if(stroke.protectFace)guards.push(...faceGuards(s,info,motion));
   if(stroke.brush==='form'){
@@ -240,7 +246,14 @@ function finishStrokes(base,s,mechanical,progress,info){
   info?.retain?.warp(mesh,result.mesh);
   motion=advect(s,mesh,result.mesh,stroke,motion);
   mesh=result.mesh;stats.scale=Math.min(stats.scale,result.scale*(changed.factor||1));
+  }catch(error){
+   if(!before||stroke.brush==='form')throw error;
+   ({mesh,rest,motion,colors}=before);
+   for(const k of Object.keys(stats))delete stats[k];
+   Object.assign(stats,before.stats);refused.add(i);
+  }
  }
- if(!info?.retain)last={options,keys,base,mesh,stats,motion,rest,colors};
+ if(!info?.retain)last={options,keys:keys.filter((k,i)=>!refused.has(i)),base,mesh,stats:{...stats},motion,rest,colors};
+ if(refused.size)stats.refused=[...refused].map(i=>shown[i].i);
  return {vertices:[...mesh.vertices],triangles:[...mesh.triangles],...(colors?{colors:colors.slice()}:{}),pitch:stats.pitch??base.pitch,...(s.type==='organicPreview'?{rest:[...rest]}:{}),finish:{...stats},...(motion?{inkMotion:motion}:{})};
 }

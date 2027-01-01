@@ -9,6 +9,12 @@ export function stepOf(stage=''){
 }
 export const progressStyle=`
 #organic-dialog:has(.og-progress:not([hidden])) #kernel-activity-panel{display:none!important}
+#organic-dialog[data-calculating] #kernel-activity-panel{display:none!important}
+#organic-dialog #kernel-activity-panel{inset:auto 16px 88px auto}
+#organic-dialog .og-halt{font-size:12px;padding:5px 11px;white-space:nowrap}
+#organic-dialog .og-halt[hidden],#organic-dialog:has(.og-progress:not([hidden])) .og-halt{display:none}
+#organic-dialog .og-status.og-alert{animation:og-nudge .32s ease-in-out 2}
+@keyframes og-nudge{50%{background:#ffe3c4}}
 #organic-dialog .og-progress{flex:1 1 100%;display:grid;grid-template-columns:repeat(4,1fr) auto;align-items:center;gap:5px;font-size:12px;color:#587079}
 #organic-dialog .og-progress[hidden]{display:none}
 #organic-dialog .og-progress span{display:grid;gap:4px}
@@ -19,6 +25,17 @@ export const progressStyle=`
 @keyframes og-progress{from{background-position:200% 0}to{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){#organic-dialog .og-progress [data-state=now]::before{animation:none}}
 `;
+// A preview already reports its stage in the footer. Offer the stop button
+// there as well once it takes longer than a moment, instead of a second window.
+export function stopButton(d,status){
+ const button=document.createElement('button');button.type='button';button.className='og-halt';button.hidden=true;button.textContent='計算を中止';
+ button.onclick=e=>{e.stopPropagation();document.getElementById('kernel-activity-cancel')?.click();};
+ status.after(button);let timer=0;
+ return {
+  start(){clearTimeout(timer);d.dataset.calculating='';timer=setTimeout(()=>{button.hidden=false;},1500);},
+  stop(){clearTimeout(timer);button.hidden=true;delete d.dataset.calculating;}
+ };
+}
 export function creationProgress(foot){
  const bar=document.createElement('div');bar.className='og-progress';bar.hidden=true;
  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','作成の進み具合');

@@ -1,6 +1,7 @@
 import {studio} from './organic-studio.mjs';
 import {gestures} from './organic-gestures.mjs';
 import {defaults} from '../src/geometry.js';
+import {decodeProjectDocument} from '../src/project-codec.js';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -29,7 +30,7 @@ try{
 
  await page.goto(process.env.FORMA_TEST_URL||'http://127.0.0.1:'+server.address().port+prefix);await page.locator('canvas[data-engine]').waitFor();
 async function load(features){await page.locator('#file').setInputFiles({name:'organic.forma.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'forma-cad',version:1,features}))});await page.locator('#project-preview-open').click();await page.waitForFunction(()=>!document.getElementById('project-load-preview').open);await page.locator('#fit').click();await page.locator('[data-view=iso]').dispatchEvent('click');}
-async function save(){const event=page.waitForEvent('download',{timeout:60000});await page.locator('#save').click();try{return JSON.parse(await fs.readFile(await(await event).path(),'utf8'));}catch(e){await page.screenshot({path:'tmp/organic-save-error.png'});throw e;}}
+async function save(){const event=page.waitForEvent('download',{timeout:60000});await page.locator('#save').click();try{return (await decodeProjectDocument(await fs.readFile(await(await event).path(),'utf8'))).document;}catch(e){await page.screenshot({path:'tmp/organic-save-error.png'});throw e;}}
 
  const d=page.locator('#organic-dialog'),q=s=>d.locator(s),key=k=>q('[data-key="'+k+'"]');
  page.setDefaultTimeout(30000);
@@ -37,8 +38,10 @@ async function save(){const event=page.waitForEvent('download',{timeout:60000});
  const pet=process.argv.some(k=>/^--pet-(kit|coat|dress|photo|walk|mech|delta|flex|retouch|texture)$/.test(k));
  const studio=process.argv.includes('--studio-kit'),parts=process.argv.includes('--studio-parts')||process.argv.includes('--studio-hold');
  const design=process.argv.includes('--design'),workshop=process.argv.includes('--workshop'),challenges=process.argv.includes('--challenges');
- const practice=process.argv.includes('--tutorial'),atelier=process.argv.includes('--atelier'),beginner=['--refine','--ux','--reshape','--tools','--start','--surface-tools'].some(k=>process.argv.includes(k))||pet||design||studio||parts||workshop||challenges||practice||atelier||process.argv.includes('--beginner');
+ const practice=process.argv.includes('--tutorial'),atelier=process.argv.includes('--atelier'),beginner=['--refine','--ux','--flow','--reshape','--tools','--start','--surface-tools'].some(k=>process.argv.includes(k))||pet||design||studio||parts||workshop||challenges||practice||atelier||process.argv.includes('--beginner');
  // Other suites cover the existing workspace with a saved full-mode preference.
+ // Only the --flow suite covers the folded page list of the full editor.
+ if(!process.argv.includes('--flow'))await page.evaluate(()=>localStorage.setItem('forma.organic.more-pages.v1','open'));
  if(!beginner)await page.evaluate(()=>localStorage.setItem('forma.organic.beginner.v1','full'));
  const launch=async()=>{await page.locator('#organic-tool').dispatchEvent('click');await d.waitFor();};
  const show=async()=>{await launch();if(await q('.og-home').isVisible())await q('[data-start="samples"]').click();};
@@ -51,6 +54,9 @@ async function save(){const event=page.waitForEvent('download',{timeout:60000});
    assert.deepEqual(errors,[]);
   }else if(process.argv.includes('--ux')){
    await (await import('./organic-ux-browser.mjs')).organicUx({page,assert,q,ready,save,launch,commit});
+   assert.deepEqual(errors,[]);
+  }else if(process.argv.includes('--flow')){
+   await (await import('./organic-flow-browser.mjs')).organicFlow({page,assert,q,ready,save,launch});
    assert.deepEqual(errors,[]);
   }else if(process.argv.includes('--tools')){
    await (await import('./organic-tools-browser.mjs')).clayTools({page,assert,q,ready,save,launch,commit,load});
