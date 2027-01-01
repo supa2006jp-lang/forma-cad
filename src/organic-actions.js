@@ -29,6 +29,20 @@ export function commitPaint(s,stroke){
  strokes.push(stroke);readGestures(strokes);
  attachLayer(organicProfile(s),stroke);
 }
+// Drop strokes that the worker could not apply, from the shape and from every
+// undo state recorded after them. Each one also takes its own undo step along.
+export function withoutStrokes(s,keys,undo){
+ const same=(f,key)=>JSON.stringify(f)===key;
+ for(const key of keys){
+  const first=undo.findIndex(p=>p.s.surface?.some(f=>same(f,key)));
+  for(const q of [s,...undo.map(p=>p.s)]){
+   const i=q.surface?.findIndex(f=>same(f,key))??-1;
+   if(i>=0)q.surface.splice(i,1);
+  }
+  undo.splice(first<0?-1:first,1);
+ }
+ return s;
+}
 export function surfacePick(s,t,hit){
  const center=hit.point.map(rounded);
  if(t.brush==='region'){
