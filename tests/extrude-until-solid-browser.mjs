@@ -30,9 +30,9 @@ try{
  assert.ok(await page.locator('#viewport-until-solid').isChecked());
  const proposed=Number(await page.locator('#depth').inputValue());
  assert.ok(proposed<0,'automatic direction must be preserved');
- await page.locator('#until-solid').uncheck();
+ await page.locator('#viewport-until-solid').uncheck();
  assert.equal(await page.locator('#viewport-until-solid').isChecked(),false);
- await page.locator('#until-solid').check();
+ await page.locator('#viewport-until-solid').check();
  assert.ok(await page.locator('#viewport-until-solid').isChecked());
  await page.waitForFunction(()=>document.getElementById('canvas-host').dataset.extrusionPreviewCount==='1'&&document.getElementById('error').textContent==='',{},{timeout:30000});
  assert.equal(await page.locator('#canvas-host').getAttribute('data-extrusion-preview-count'),'1');

@@ -75,6 +75,8 @@ import {pickRadii,directScreenEdge} from './selection-probe.js';
 import {installTopMenuLayout,closeTopMenu} from './top-menu-layout.js';
 import {installCommandGuides} from './command-guide.js';
 import {installNextActions} from './model-next-actions.js';
+import {installExtrusionPanel} from './extrusion-panel.js';
+import {installSaveSummary} from './save-summary.js';
 import {installManualKeyboard} from './manual-launcher.js';
 import {installManualMenus} from './manual-menus.js';
 import {manualKey} from './manual-links.js';
@@ -536,7 +538,7 @@ import {createThreadDisplayTool} from './thread-display-tool.js';
 let threadDisplayTool=null;
 import {createProjectFileTarget} from './project-file-target.js';
 import {projectLibraryEntry} from './project-library-store.js';
-import {heavyOrganic} from './project-weight.js';
+import {heavyProject} from './project-weight.js';
 import {createIdleCompression,canPrepareArchive} from './idle-compression.js';
 import {prepareLightweightArchive,encodeProjectDocument,decodeProjectDocument,displayVerification,restoredDisplay} from './document-jobs.js';
 import {createProjectCompactor} from './project-compact.js';
@@ -1227,7 +1229,7 @@ function syncFields({reuseExtrusionPreview=false}={}){
  else{$('side').options[0].textContent='内側';$('side').options[1].textContent='外側';$('thin-hint').textContent='輪郭に沿って壁を作ります。';}
  $('delete').hidden=!selected;
  const isSketch=stage==='sketch';if(!isSketch)cancelSketchEditView();sketchSectionSwitch?.sync({visible:isSketch,enabled:sketchSectionSetting===true});$('angle').disabled=profile==='spline';document.querySelector('.sketch-placement-fields').hidden=profile==='spline';document.querySelector('.sketch-instruction').textContent=profile==='ellipse'?'長径・短径と長軸の角度を変更できます。X、Y、Z は中心の座標です。':profile==='spline'?'フィット点をクリック・ドラッグで調整 → 始点で閉じる / Enterで確定':'線分はクリックごとにつながります。Escで作図終了 → スケッチを終了 → 領域を選択';
- $('editor').classList.toggle('sketch-stage',isSketch);if(stage==='model'&&!$('editor').classList.contains('model-stage'))$('editor').parentElement.scrollTop=0;$('editor').classList.toggle('model-stage',stage==='model');$('editor').classList.toggle('region-extrusion',!isSketch&&$('profile').value==='region');document.body.classList.toggle('sketch-selected',isSketch);$('workspace-mode').textContent=isSketch?'スケッチ':'ソリッド';$('finish-sketch-tool').hidden=!isSketch;
+ $('editor').classList.toggle('sketch-stage',isSketch);if(stage==='model'&&!$('editor').classList.contains('model-stage'))$('editor').parentElement.scrollTop=0;$('editor').classList.toggle('model-stage',stage==='model');$('editor').classList.toggle('extrusion-stage',stage==='extrusion');$('editor').classList.toggle('region-extrusion',!isSketch&&$('profile').value==='region');document.body.classList.toggle('sketch-selected',isSketch);$('workspace-mode').textContent=isSketch?'スケッチ':'ソリッド';$('finish-sketch-tool').hidden=!isSketch;
  $('editor-title').textContent=isSketch?'スケッチ':stage==='model'?(chosenRegion?'プロファイル選択':'デザイン'):$('operation').value==='cut'?'穴あけ（切り取り）':selected?'押し出しを編集':'押し出し';
  $('apply').textContent=isSketch?(selected?'変更を適用':'スケッチを終了'):selected?'変更を適用':'OK';$('apply').disabled=stage==='model'||(stage==='extrusion'&&pendingExtrude);
  $('solid-tool').classList.toggle('active',stage==='extrusion'&&mode==='solid'&&$('operation').value!=='cut');$('cut-tool').classList.toggle('active',stage==='extrusion'&&$('operation').value==='cut');$('thin-tool').classList.toggle('active',stage==='extrusion'&&mode==='thin');
@@ -3020,7 +3022,7 @@ function renderProjectSaveStatus(){
  const state=projectSaving?'saving':projectSaveError?'error':modified?'unsaved':projectDownloaded?'downloaded':projectSavedAt?'saved':projectLoaded?'loaded':'unsaved';
  const label=$('project-save-state'),time=$('project-save-time'),target=$('project-save-target');
  const names={saving:'保存中…',error:'保存失敗・未保存',unsaved:'未保存',downloaded:'ダウンロード開始',saved:'保存済み',loaded:'読み込み済み'};
- if(label.textContent!==names[state])label.textContent=names[state];label.dataset.state=state;
+ if(label.textContent!==names[state])label.textContent=names[state];label.dataset.state=state;label.dataset.blank=String(!modified&&!projectSavedAt&&!projectLoaded);
  label.title=projectSaveError||({downloaded:'保存データをダウンロードしました。ファイルへの保存完了はブラウザー側で確認してください。',loaded:'読み込んだ内容から変更はありません。',unsaved:'まだファイルに保存していないデータ、または変更があります。'}[state]||'');
  time.hidden=!projectSavedAt;
  if(projectSavedAt){const value=(projectDownloaded?'出力 ':'最終保存 ')+projectSavedAt.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'});if(time.textContent!==value)time.textContent=value;time.dateTime=projectSavedAt.toISOString();time.title=(projectDownloaded?'ダウンロード開始：':'保存完了：')+projectSavedAt.toLocaleString('ja-JP');}
@@ -3288,7 +3290,7 @@ async function captureSavePreview(idleSignal){
  try{return await savedView.get({renderer,camera,meshes:meshes.values(),sketches:sketchGroup.children,asyncRead:true,idleSignal});}
  catch(error){if(!idleSignal)console.warn('モデル画像を保存できませんでした',error);return null;}
 }
-async function projectSaveSnapshot({compress=projectFileCompressed,documentOnly=false,download=false,idleSignal}={}){
+async function projectSaveSnapshot({compress=projectFileCompressed||heavyProject(features),documentOnly=false,download=false,idleSignal}={}){
  if(idleSignal)idleSignal.throwIfAborted();
  else{
   await idleArchive?.foreground(compress&&!documentOnly);
@@ -3312,7 +3314,7 @@ async function projectSaveSnapshot({compress=projectFileCompressed,documentOnly=
   const image=await preview;
   return !!image&&prepareLightweightArchive(data,image,idleSignal);
  }
- const encoded=await encodeProjectDocument(data,{compress,documentOnly,download,allowBlobOnly:!documentOnly,pendingPreview:preview});
+ const encoded=await encodeProjectDocument(data,{compress,documentOnly,download,allowBlobOnly:!documentOnly,repeats:true,pendingPreview:preview});
  const previewImage=await preview;
  return {...encoded,data:{next:savedFeatures,preview:previewImage},source,dimensions,drawingText,measurementsText,documentRevision,sculptSnapshot,sessionRevision};
 }
@@ -3340,9 +3342,9 @@ async function saveProjectAs(compress){
  }catch(error){projectSaveError=error.message;notify('保存できません: '+error.message);}
  finally{projectFileControls(false);}
 }
-// Organic shapes carry thousands of CAD faces. Compress them without being
-// asked; every FORMA CAD version that reads 軽量保存 opens the same file.
-$('save').onclick=()=>saveProjectAs(heavyOrganic(features));
+// Fillets and organic shapes add megabytes of display triangles to every
+// later step. Compress them without being asked, losslessly.
+$('save').onclick=()=>saveProjectAs(heavyProject(features));
 compressedSaveButton.onclick=()=>saveProjectAs(true);
 $('save-overwrite').onclick=async()=>{
  if(projectSaving||projectFileTarget.busy)return;
@@ -9069,6 +9071,7 @@ const namedDimensionTools={
 };
 installNamedDimensionsView(namedDimensionTools);
 $('named-dimensions-dialog').addEventListener('close',()=>dimensionReplayClient.reset());
+installSaveSummary($('project-save-status'));
 projectDrafts=installProjectDrafts({
  anchor:$('project-save-state'),inOtherTab:id=>projectTabs?.ownsDraft(id),
  notify,
@@ -9405,6 +9408,7 @@ function setupSelectionAssist(){
  });
  requestViewportRender();
 }
+installExtrusionPanel({root:$('editor'),panel:$('extrude-distance'),notify});
 queueMicrotask(()=>installCommandGuides({
  scene,
  getPreview:id=>id==='tools-dialog'?machiningPreview||revolvePreview:

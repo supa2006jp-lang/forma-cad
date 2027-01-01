@@ -4,7 +4,7 @@ import {ConeGeometry,Vector3} from 'three';
 import {smoothNormals} from '../src/smooth-display.js';
 import {followable,pullDelta} from '../src/organic-paint-input.js';
 import {withoutStrokes} from '../src/organic-actions.js';
-import {heavyOrganic} from '../src/project-weight.js';
+import {heavyProject} from '../src/project-weight.js';
 import {mainPages,moreGroups,pages} from '../src/organic-guided.js';
 import {organicPreset} from '../src/organic-profile.js';
 import {organicSurface} from '../src/organic-field.js';
@@ -60,10 +60,12 @@ test('the tip of a cone is shaded evenly and its rim stays sharp',()=>{
  assert.ok(tips.length>12&&tips.every(n=>n[1]>.99),'one normal at the tip');
  assert.ok(rim.every(n=>n[1]<-.999),'flat base');
 });
-test('only large organic projects are compressed without asking',()=>{
+test('only large projects are compressed without asking, whatever made them large',()=>{
  const f=(type,n)=>({spec:{type},outputs:[{brep:'x'.repeat(n)}]});
- assert.equal(heavyOrganic([f('organic',2_000_000)]),true);
- assert.equal(heavyOrganic([f('organic',5000)]),false);assert.equal(heavyOrganic([f('extrusion',2_000_000)]),false);
+ assert.equal(heavyProject([f('organic',2_000_000)]),true);assert.equal(heavyProject([f('organic',5000)]),false);
+ const mesh={triangles:{length:100_000},vertices:{length:50_000},normals:{length:50_000}};
+ assert.equal(heavyProject([{kind:'extrusion',cadResult:{outputs:[mesh]}}]),true,'a fillet is mostly display triangles');
+ assert.equal(heavyProject([{kind:'sketch'},{kind:'extrusion',cadResult:{outputs:[{}]}}]),false);
 });
 test('every settings page is either in sight or in one group of the folded list',()=>{
  const all=[...mainPages,...moreGroups.flatMap(g=>g[1])];

@@ -34,7 +34,7 @@ try{
  async function saveStatus(state,configured,hasTime=false){
   await page.waitForFunction(expected=>document.getElementById('project-save-state').dataset.state===expected,state);
   assert.equal(await page.locator('#project-save-target').getAttribute('data-configured'),String(configured));
-  assert.equal(await page.locator('#project-save-time').isVisible(),hasTime);
+  assert.equal(await page.locator('#project-save-time').evaluate(e=>!e.hidden),hasTime);
   if(hasTime){assert.ok(Number.isFinite(Date.parse(await page.locator('#project-save-time').getAttribute('datetime'))));assert.match(await page.locator('#project-save-time').textContent(),/\d{2}:\d{2}:\d{2}/);}
  }
  await saveStatus('unsaved',false);
@@ -49,7 +49,7 @@ try{
  async function historyButtons(canUndo,canRedo){
   await page.waitForFunction(([undo,redo])=>document.getElementById('undo').disabled===!undo&&document.getElementById('redo').disabled===!redo,[canUndo,canRedo]);
  }
- async function edit(depth){await page.locator('#features .row-label').first().click();await page.locator('#depth').fill(String(depth));await page.locator('#apply').click();}
+ async function edit(depth){await page.locator('#features .row-label').first().click();await page.locator('#viewport-depth').fill(String(depth));await page.locator('#apply').click();}
  async function overwrite(){await page.locator('#save-overwrite').click();await page.waitForFunction(()=>!document.getElementById('save-overwrite').disabled);}
  async function saved(name){return page.evaluate(name=>JSON.parse(window.fileTest.files[name]),name);}
  async function gallery(count){await clickTopMenuCommand(page.locator('#load-images'));await page.waitForFunction(n=>document.querySelectorAll('.project-library-card').length===n,count);}

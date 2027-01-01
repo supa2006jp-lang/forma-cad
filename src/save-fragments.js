@@ -319,7 +319,7 @@ export function createSaveFragments({maxChars=160*1024*1024}={}){
     return true;
    }
    return {pieces:{[Symbol.iterator]:generate},async encode(options,write){
-    const mode=JSON.stringify([projectByteLimit(options.maxBytes),!!options.allowBlobOnly,!!options.download]);
+    const mode=JSON.stringify([projectByteLimit(options.maxBytes),!!options.allowBlobOnly,!!options.download,!!options.repeats]);
     if(await identical(mode)){
      const uncached=rows.flatMap((row,i)=>row.cache&&!prior.items[i]?[i]:[]);
      completed={...prior,token,uncached,reusedFeatures:rows.length,reusedFields:0};

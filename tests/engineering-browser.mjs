@@ -104,7 +104,7 @@ export async function exerciseEngineering({scenario,load,desk,press,two,close,so
   },source);
   const state=(name,value)=>p.waitForFunction(([name,value])=>document.querySelector('#project-file-name').textContent===name+'.forma.json'&&document.querySelector('#project-save-state').dataset.state===value,[name,value]);
   const change=async (name,depth)=>{
-   await p.locator('#features .row-label').first().click();await p.locator('#depth').fill(String(depth));await p.locator('#apply').click();
+   await p.locator('#features .row-label').first().click();await p.locator('#viewport-depth').fill(String(depth));await p.locator('#apply').click();
    await state(name,'unsaved');
   };
   await p.click('#load');await p.click('#project-preview-open');await state('A','loaded');await change('A',23);

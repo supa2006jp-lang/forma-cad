@@ -40,6 +40,7 @@ export function createTextSketchDialog({scene,canvas,camera,host,getFeatures,get
  const spec=()=>({...Object.fromEntries(['text','height','spacing','u','v','angle','align'].map(k=>[k,['text','align'].includes(k)?$(k).value:$(k).value.trim()===''?NaN:Number($(k).value)])),writingMode:writingSelect.value,bold:$('bold').checked,fontId,fontName});
  function update(){
   if(!dialog.open||busy||manipulating)return;clear();$('error').textContent='';$('info').textContent='';const vertical=writingSelect.value==='vertical';[...$('align').options].forEach((option,i)=>option.textContent=(vertical?['上揃え','中央揃え','下揃え']:['左揃え','中央揃え','右揃え'])[i]);if(!font){$('info').textContent='フォントを読み込んでいます…';return;}
+  if(fonts.needsComplete(font,$('text').value)){selectFont(fontId);return;}
   try{
    let layout=textSketchLayout(font,spec());if(editing?.inferOrigin){writePlacement(inferTextOrigin(editing.sketches,layout));editing.inferOrigin=false;layout=textSketchLayout(font,spec());}
    if(placement.face){const aligned=alignTextToFace(layout,placement.face,faceSettings());if(Math.hypot(aligned.u-layout.u,aligned.v-layout.v)>1e-7){writePlacement(aligned);layout=textSketchLayout(font,spec());}}
@@ -54,7 +55,7 @@ export function createTextSketchDialog({scene,canvas,camera,host,getFeatures,get
  function schedule(){revision++;clearTimeout(timer);clear();timer=setTimeout(update,140);}
  form.addEventListener('input',e=>{if(e.target!==$('font')&&e.target!==fontSelect)schedule();});
  async function loadFont(source,name,id){const token=++fontRevision;revision++;clearTimeout(timer);font=null;fontId=id;fontSelect.value=id;clear();$('error').textContent='';$('info').textContent='フォントを読み込んでいます…';$('font-name').textContent='フォントを読み込んでいます…';try{const loaded=await source();if(token!==fontRevision||!dialog.open)return;font=loaded;fontName=name;if(id==='custom'){customFont={font:loaded,name};fontSelect.lastElementChild.disabled=false;fontSelect.lastElementChild.textContent='読み込み：'+name;}$('font-name').textContent=name;update();}catch(e){if(token===fontRevision&&dialog.open){$('info').textContent='';$('error').textContent=e.message;$('font-name').textContent='フォントを選んでください';}}}
- function selectFont(id){const entry=TEXT_FONTS.find(f=>f.id===id);if(entry)return loadFont(()=>fonts.load(id),entry.name,id);if(id==='custom'&&customFont)return loadFont(()=>Promise.resolve(customFont.font),customFont.name,id);return selectFont(DEFAULT_TEXT_FONT);}
+ function selectFont(id){const entry=TEXT_FONTS.find(f=>f.id===id);if(entry)return loadFont(()=>fonts.load(id,$('text').value),entry.name,id);if(id==='custom'&&customFont)return loadFont(()=>Promise.resolve(customFont.font),customFont.name,id);return selectFont(DEFAULT_TEXT_FONT);}
  fontSelect.onchange=()=>selectFont(fontSelect.value);
  $('font').onchange=()=>{const file=$('font').files[0];if(!file)return;fontSelect.lastElementChild.disabled=false;loadFont(async()=>{if(file.size>32*1024*1024)throw Error('フォントは32 MB以下にしてください');return parseTextFont(await file.arrayBuffer());},file.name,'custom');};
  $('default-font').onclick=()=>{$('font').value='';selectFont(DEFAULT_TEXT_FONT);};

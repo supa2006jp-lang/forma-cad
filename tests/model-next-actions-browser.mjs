@@ -22,7 +22,7 @@ try{
  assert.ok(await steps.isVisible());assert.ok(await profile.isVisible());assert.ok(await next.isHidden());
  await page.locator('#start-sketch').click();await draw(480,400);assert.ok(await next.isHidden());await page.locator('#finish-sketch-tool').click();
  assert.ok(await steps.isVisible());assert.ok(await profile.isVisible());
- await page.mouse.click(555,455);await page.locator('#solid-tool').click();await page.locator('#depth').fill('12');await page.locator('#apply').click();await bodies(1);
+ await page.mouse.click(555,455);await page.locator('#solid-tool').click();await page.locator('#viewport-depth').fill('12');await page.locator('#apply').click();await bodies(1);
  // A body replaces them with tools, and asks for no region when there is none.
  await next.waitFor();assert.ok(await steps.isHidden());assert.ok(await profile.isHidden());
  // The long extrusion form was scrolled; the list starts at its heading and fits.

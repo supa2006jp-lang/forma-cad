@@ -41,7 +41,7 @@ test('unknown or damaged lightweight files fail explicitly',async()=>{
  for(const data of ['',null,'A===','!!??'])await assert.rejects(decodeProjectDocument(JSON.stringify({...packed,data})),/壊れ/);
  await assert.rejects(decodeProjectDocument(JSON.stringify({...packed,data:'AAAA'})),/展開できません/);
  await assert.rejects(decodeProjectDocument(JSON.stringify({...packed,data:packed.data.slice(0,-8)})),/展開できません/);
- await assert.rejects(decodeProjectDocument(JSON.stringify({...packed,version:2})),/対応していない/);
+ await assert.rejects(decodeProjectDocument(JSON.stringify({...packed,version:3})),/対応していない/);
  await assert.rejects(decodeProjectDocument(JSON.stringify({...packed,encoding:'zip'})),/対応していない/);
  const original=globalThis.DecompressionStream;
  try{globalThis.DecompressionStream=undefined;await assert.rejects(decodeProjectDocument(JSON.stringify(packed)),/最新のChrome/);}

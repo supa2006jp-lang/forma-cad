@@ -139,7 +139,7 @@ try{
  await page.waitForFunction(()=>Number(document.querySelector('#canvas-host').dataset.groupedBodies)>=90);
  const history='#features [data-history-feature="id95"]';
  await click(history+' .row-label');
- await q('#depth').fill('11');await q('#depth').blur();
+ await q('#viewport-depth').fill('11');await q('#depth').blur();
  await page.waitForFunction(()=>!document.getElementById('apply').disabled&&document.getElementById('depth').value==='11');
  assert.equal((await options()).target,97);
  await click('#apply');
