@@ -17,7 +17,8 @@ try{
  await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.locator('#canvas-host canvas').waitFor();
  const count=()=>page.locator('#features .row-label').count(),finish=()=>page.locator('#finish-sketch-tool').click(),field=i=>page.locator('#sketch-dim-'+i);
  // Cancelling the question keeps the started rectangle, and it can be completed.
- await page.locator('#start-sketch').click();await page.locator('#new-rect').click();await page.mouse.click(450,400);await page.mouse.move(600,500);
+ await page.locator('#start-sketch').click();assert.equal(await page.locator('#editor .command-steps:visible,#editor .command-finish:visible').count(),0,'a sketch has no extrusion steps or distance');
+ await page.locator('#new-rect').click();await page.mouse.click(450,400);await page.mouse.move(600,500);
  await finish();assert.equal(dialogs.length,1);assert.match(dialogs[0],/描きかけの図形/);assert.ok(await field(0).isVisible(),'drawing continues');
  // The dimension field never takes the click that places the second corner.
  const box=await page.locator('.sketch-dim-field').first().boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;

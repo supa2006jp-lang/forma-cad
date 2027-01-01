@@ -105,7 +105,7 @@ function arrangeSupport(support){
   if(pick.button.dataset.shortLabel!==active)pick.button.dataset.shortLabel=active;
  }
  new MutationObserver(selectionLabel).observe(modes,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});selectionLabel();
- const wide=matchMedia('(min-width: 1280px)');
+ const wide=matchMedia('(min-width: 1440px)');
  function fit(){
   if(wide.matches){if(pick.panel.matches(':popover-open'))pick.panel.hidePopover();pick.button.before(block);}
   else pick.panel.append(block);
