@@ -64,7 +64,7 @@ try{
   await $('[data-task-mode=all]').click();await rail.waitFor();
  }
  const heights={};
- for(const width of [1920,1366,1024,860,768,390,320]){
+ for(const width of [1920,1440,1439,1366,1280,1024,860,768,390,320]){
   await page.setViewportSize({width,height:900});await frame();
   const geometry=await page.evaluate(()=>({width:document.documentElement.scrollWidth,top:Math.round(document.getElementById('canvas-host').getBoundingClientRect().top)}));
   assert(geometry.width<=width,'page overflows at '+width);heights[width]=geometry.top;
@@ -74,7 +74,13 @@ try{
    await open('size');await close('size');
    const sizeBox=await $('#favorite-commands-open').boundingBox(),support=await trigger('tools').boundingBox();
    assert(sizeBox.x>=support.x+support.width-1&&sizeBox.x+sizeBox.width<=width,'toolbar options stay clear of the tools menu at '+width);
-  if(width<1280){
+  if(width>=1000){
+   const covered=await page.evaluate(()=>[...document.querySelectorAll('#workspace-tasks [data-tabs] button')].filter(b=>{
+    const r=b.getBoundingClientRect();return [r.left+3,r.right-3].some(x=>!b.contains(document.elementFromPoint(x,r.top+r.height/2)));
+   }).map(b=>b.textContent));
+   assert.deepEqual(covered,[],'task tabs are covered at '+width);
+  }
+  if(width<1440){
    await open('selection');await $('#workspace-support [data-mode=edge]').click();
    assert.equal(await $('#selection-mode').inputValue(),'edge');assert(await menu('selection').isHidden());
   }else{assert(await trigger('selection').isHidden());assert(await $('#workspace-support [data-mode=edge]').isVisible());}
