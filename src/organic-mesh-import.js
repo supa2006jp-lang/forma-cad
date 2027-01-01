@@ -1,3 +1,4 @@
+import {fileField} from './organic-file-drop.js';
 import {trianglePaintColors} from './body-face-paint.js';
 import {preferenceControls,changePreference,paletteNote} from './organic-mesh-choices.js';
 import {assetUrl} from './asset-url.js';
@@ -34,7 +35,7 @@ export function fileImport(dialog,ui){
  box.className='og-file-modal';box.setAttribute('aria-label','STL・3MFを開く');
  box.innerHTML='<h2>STL・3MF を開く</h2>'+
   '<p>加工する部品を1つ選びます。3MFの部品色・面の色を取り込めます。印刷設定は引き継ぎません。元のファイルは変わりません。</p>'+
-  '<input type="file" data-mesh-file accept=".stl,.3mf" aria-label="STL・3MFファイル">'+
+  fileField('data-mesh-file accept=".stl,.3mf" aria-label="STL・3MFファイル"','ファイルを選ぶ')+
   (imported.length?'<label>または、デザイン内のメッシュ<select data-mesh-body><option value="">部品を選ぶ</option></select></label>':'')+
   '<label hidden>加工する部品<select data-mesh-parts></select></label>'+
   '<div class="og-file-view" hidden></div><p data-mesh-result role="status"></p><div data-mesh-settings></div>'+
@@ -56,7 +57,7 @@ export function fileImport(dialog,ui){
  }
  function open(first=false){
   initial=first;
-  reset();input.value='';if(body)body.value='';
+  reset();input.value='';input.nextElementSibling.textContent='ファイルを選ぶ';if(body)body.value='';
   note('32 MB・30万面まで。STL は mm として読み込みます。'+(first?'':'採用すると今の形が替わります。「ひとつ戻す」で戻せます。'));
   box.showModal();input.focus();
  }

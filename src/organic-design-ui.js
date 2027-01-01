@@ -17,7 +17,7 @@ import {setTotalHeight} from './organic-balance.js';
 import {previewSize} from './organic-beginner.js';
 import {hangDrawing} from './organic-height-panel.js';
 import {cropPad} from './organic-crop-pad.js';
-import {designFields,button,tabs,tabNames} from './organic-design-fields.js';
+import {designFields,button,groupOf,tabGroups,tabs,tabNames} from './organic-design-fields.js';
 import {projection,tracePad} from './organic-design-pad.js';
 import {setOption,contourKeys,canDress} from './organic-wardrobe.js';
 import {styleName,replaceEars,stylize} from './organic-mix.js';
@@ -30,7 +30,14 @@ import {createTextFontLibrary,DEFAULT_TEXT_FONT} from './text-fonts.js';
 import {designStyle} from './organic-design-style.js';
 
 const fonts=createTextFontLibrary(parseTextFont);
-const tabBar=(list,key)=>list.map(k=>button('tab:'+k,tabNames[k],'aria-pressed="'+(key===k)+'"')).join('');
+const tabBar=(list,key)=>{
+ const tab=k=>button('tab:'+k,tabNames[k],'aria-pressed="'+(key===k)+'"');
+ // A short list needs no second level.
+ if(list.length<5)return '<div class="od-subtabs" role="group" aria-label="作品アレンジの項目">'+list.map(tab).join('')+'</div>';
+ const current=groupOf(key),shown=tabGroups.map(([id,name,keys])=>[id,name,keys.filter(k=>list.includes(k))]).filter(g=>g[2].length);
+ return '<div class="od-groups" role="group" aria-label="作品アレンジの分類">'+shown.map(([id,name])=>button('group:'+id,name,'aria-pressed="'+(id===current)+'"')).join('')+'</div>'+
+  '<div class="od-subtabs" role="group" aria-label="'+shown.find(g=>g[0]===current)[1]+'の項目">'+shown.find(g=>g[0]===current)[2].map(tab).join('')+'</div>';
+};
 function showPoses(host,rows){
  host.replaceChildren();
  const tip=document.createElement('p');
@@ -62,6 +69,7 @@ export function designDock(d,ui){
  let reopen,printRecords,open=false,key='',prior='',lastMesh,serial=0,priorS,job,stopPhoto;
  function invalidate(){stopPhoto?.();stopPhoto=null;serial++;job?.abort();job=null;}
  const prefs={radius:10,power:80,view:'front',mirror:false,proof:'face',cropMode:'box',cropView:'front',depth:100,clip:null,whole:false,angle:45};
+ const visited={};
  const pair=pairedView(ui,prefs);
  function feedback(msg){
   alert.hidden=!msg;alert.textContent=msg;
@@ -76,6 +84,7 @@ export function designDock(d,ui){
   priorS=s;
   const list=tabs(s);
   if(!list.includes(key))key=list[0];
+  visited[groupOf(key)]=key;
   opener.setAttribute('aria-expanded',String(open));panel.hidden=!open;
   opener.querySelector('span').textContent=s.proofPiece?'部分試し刷り':list.includes('parts')?'パーツ・輪郭・グッズ':list.map(x=>tabNames[x]).slice(0,3).join('・');
   if(!open){prior='';invalidate();pair.toggle(false);return;}
@@ -228,6 +237,12 @@ export function designDock(d,ui){
     case 'unfix':ui.operation(s=>{delete s.sizeLock;});return;
     case 'balance':ui.operation(s=>{const r=s.fittings.loop;r.balanced=!r.balanced;},true);return;
     case 'tab':key=k;refresh(true);return;
+    case 'group':{
+     if(groupOf(key)===k)return;
+     const list=tabs(ui.read().s),keys=tabGroups.find(g=>g[0]===k)[2].filter(x=>list.includes(x));
+     key=keys.includes(visited[k])?visited[k]:keys[0];refresh(true);
+     bar.querySelector('[data-design="group:'+k+'"]')?.focus({preventScroll:true});return;
+    }
     case 'line':prefs.view=k;refresh(true);return;
     case 'look':ui.operation(s=>stylize(s,+k));return;
     case 'neutral':ui.operation(s=>{for(const f of contourKeys)setOption(s,f,0);});return;

@@ -8,7 +8,13 @@ export const designStyle=String.raw`
 #organic-dialog .og-design #od-panel{padding:10px}
 #organic-dialog .og-design .od-tabs,#organic-dialog .og-design .od-choices{display:flex;align-items:stretch;gap:5px;flex-wrap:wrap;margin:0 0 8px}
 #organic-dialog .og-design .od-tabs button,#organic-dialog .og-design .od-choices>*{flex:1 1 auto;min-width:0;padding:6px;font-size:12px}
-#organic-dialog .og-design .od-tabs{padding-bottom:10px;border-bottom:1px solid #d9e5e7}
+#organic-dialog .og-design .od-tabs{display:block;padding-bottom:10px;border-bottom:1px solid #d9e5e7}
+#organic-dialog .og-design .od-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:4px;margin-bottom:8px}
+#organic-dialog .og-design .od-subtabs{display:flex;flex-wrap:wrap;gap:5px}
+#organic-dialog .og-design .od-tabs .od-groups button{border-radius:8px;padding:8px 4px;font-size:13px;font-weight:700;white-space:nowrap;background:#e8f1f1;color:#1d4f55}
+#organic-dialog .og-design .od-tabs .od-groups button[aria-pressed=true]{background:#116f6a;color:#fff}
+#organic-dialog .og-design .od-tabs .od-subtabs button{flex:0 1 auto;font-size:12.5px;padding:6px 11px}
+#organic-dialog .og-design .od-tabs .od-subtabs button[aria-pressed=true]{background:#dff3ee;color:#07564f;border-color:#198782}
 #organic-dialog .og-design .od-tabs button{border-radius:14px;border-color:transparent;background:#f0f4f6;color:#365460;padding:6px 9px}
 #organic-dialog .og-design .od-tabs button[aria-pressed=true],#organic-dialog .og-design .od-apply{background:#116f6a;color:#fff;border-color:#116f6a}
 #organic-dialog .og-design h4{font-size:13px;margin:10px 0 4px}

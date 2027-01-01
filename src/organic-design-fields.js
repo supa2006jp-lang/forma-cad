@@ -17,6 +17,14 @@ import {poseChoices} from './organic-print-poses.js';
 
 const esc=x=>String(x).replace(/[&"<>]/g,c=>({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;'}[c]));
 export const tabNames={parts:'パーツ',ideas:'おまかせ',posture:'姿勢・毛並み',shape:'顔・体型',reconstruct:'写真から立体',portrait:'写真・視線',props:'小物',dress:'衣装・自作',kit:'組み立て',line:'輪郭を描く',support:'補強・姿勢',goods:'グッズ',proof:'試し刷り'};
+export const tabGroups=[
+ ['form','形・ポーズ',['parts','ideas','shape','posture','line']],
+ ['photo','写真・視線',['reconstruct','portrait']],
+ ['wear','小物・衣装',['props','dress']],
+ ['build','組み立て',['kit','goods']],
+ ['print','印刷準備',['support','proof']]
+];
+export const groupOf=key=>tabGroups.find(g=>g[2].includes(key))[0];
 export function tabs(s){
  const animal=canDress(s),body=animal||s.figureGuide==='stance';
  if(s.proofPiece)return ['proof'];

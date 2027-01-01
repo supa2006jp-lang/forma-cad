@@ -1,3 +1,4 @@
+import {fileField} from './organic-file-drop.js';
 import {coatFields,coatPanel} from './organic-coat.js';
 import {applyLandmarks,landmarks} from './organic-landmarks.js';
 import {eyeRegion} from './organic-gaze.js';
@@ -13,7 +14,7 @@ export function portraitFields(s){
    '<button type="button" data-look-at="center">正面</button> <button type="button" data-look-at="reset">元の瞳</button></div></div>'+
    '<small>白目と光は作品の色3を使用します。閉じた目には加えません。</small>':'<p>目を開いた表情と、丸い瞳の色分けで使えます。</p>')+
   '</div><div class="od-product"><h4>写真に合わせる</h4><p>顔が正面を向いた写真を選び、印を順に付けます。</p>'+
-  '<input type="file" data-portrait accept="image/png,image/jpeg,image/webp" aria-label="参考写真を選ぶ">'+
+  fileField('data-portrait accept="image/png,image/jpeg,image/webp" aria-label="参考写真を選ぶ"')+
   '<div data-photo-board hidden><p role="status" data-mark-tip></p><canvas width="640" height="540" data-portrait-pad></canvas>'+
   '<div class="od-choices"><button type="button" data-mark="back">1点戻す</button><button type="button" data-mark="clear">写真を外す</button>'+
   '<button type="button" class="od-apply" data-mark="apply">特徴を反映</button></div>'+coatFields()+'</div>'+

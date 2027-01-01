@@ -106,7 +106,7 @@ export const sampleArt={
  grip:svg('<g transform="rotate(-19 52 38)"><path d="M16 26C26 20 31 29 42 26Q52 22 62 26C73 29 78 20 88 26Q98 39 88 51C78 57 73 48 62 51Q52 55 42 51C31 48 26 57 16 51Q6 39 16 26Z" fill="#33766f"/><path d="M18 32C28 26 31 36 42 32Q52 28 62 32C73 36 78 26 86 32" stroke="#84bfb2" stroke-width="5" stroke-linecap="round" fill="none"/></g>')
 };
 const samples={cub:['こぐま','表情をつける'],rabbit:['うさぎ','長い耳'],cat:['ねこ','三角の耳'],dog:['いぬ','垂れ耳'],kakapo:['カカポ','丸い翼'],penguin:['ペンギン','くちばし'],doll:['人形','体型を変える'],tail:['しっぽ','カーブをつくる'],grip:['グリップ','太さを変える']};
-export const beginnerSwitch=button('switch','かんたん','hidden');
+export const beginnerSwitch=button('switch','<span>かんたん</span><span>通常編集</span>','hidden');
 export const beginnerSteps='<div class="og-steps" role="group" aria-label="かんたん造形の手順" hidden>'+
  ['形を選ぶ','形を整える','確認して作成'].map((label,i)=>button('step-'+(i+1),'<span>'+(i+1)+'</span>'+label)).join('')+'</div>';
 export const beginnerFooter=button('back','前へ','hidden')+button('next','次へ','class="og-primary" hidden');
@@ -121,7 +121,7 @@ export function samplePanel(picked,canUseSource,name,pending,editing,sources='')
   '<div class="og-links">'+button('photo','写真を下絵にする ↗')+button('more','他の作例を見る ↗')+'</div>';
 }
 
-const presetBrush={grab:'つまみたいところから、動かしたい方向へドラッグします。',inflate:'ふくらませたいところを軽くなぞります。',deflate:'へこませたいところを軽くなぞります。',smooth:'角やでこぼこの上を短くなぞります。'};
+const presetBrush={grab:'端をつまんで外へ引くと伸びます。正面は手前に盛り上がります。',inflate:'ふくらませたいところを軽くなぞります。',deflate:'へこませたいところを軽くなぞります。',smooth:'角やでこぼこの上を短くなぞります。'};
 export function brushTip(brush){
  return presetBrush[brush]||quickHints[brush]||'余白をドラッグで回転 ・ ホイールで拡大縮小';
 }

@@ -1,3 +1,4 @@
+import {groupOf} from '../src/organic-design-fields.js';
 import fs from 'node:fs/promises';
 import {binaryStlReport} from './stl-topology.mjs';
 
@@ -5,7 +6,7 @@ export async function studioUI({page,assert,q,ready,save,show,commit,load,defaul
  const d=page.locator('#organic-dialog');
  page.setDefaultTimeout(60000);
  const press=async el=>{await el.click();await ready();};
- const tap=k=>press(q('[data-beginner="'+k+'"]')),btn=k=>q('[data-design="'+k+'"]'),go=k=>press(btn(k)),tab=k=>go('tab:'+k);
+ const tap=k=>press(q('[data-beginner="'+k+'"]')),btn=k=>q('[data-design="'+k+'"]'),go=k=>press(btn(k)),tab=async k=>{const g=q('[data-design="group:'+groupOf(k)+'"]');if(await g.count()&&await g.getAttribute('aria-pressed')!=='true')await g.click();return go('tab:'+k);};
  const val=k=>q('[data-val="'+k+'"]');
  const screen=async id=>{
   await d.screenshot({path:'tmp/kit-'+id+'.png'});

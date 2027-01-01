@@ -81,6 +81,7 @@ import {installPublicSculpt,readPublicSculptDraft,portableSculptDraft} from './s
 let publicSculpt=null;
 import {assertProjectBytes} from './project-limits.js';
 import {referencePointIndex} from './reference-point-index.js';
+import {applySmoothDisplay,organicBodies,setSmoothDisplay,smoothDisplay,softenEdges} from './smooth-display.js';
 import {applyBodyMeshPaint,bodyAppearances,bodyColorHex,bodyColorValue,bodyMaterialOptions,faceColorsByBody,importBodyAppearance,inheritBodyColors,remapBodyFaceColors,setBodyColor,setBodyFaceColor} from './body-appearance.js';
 import {b4BodyName,customBodyName,inheritBodyNames,setBodyName,bodyIndex,indexedBodyName} from './body-names.js';
 import {createBodyRenameDialog} from './body-rename-dialog.js';
@@ -826,6 +827,12 @@ if(measurementNavigation){
   setNavigationCollapsed(next);
  };
  measurementNavigation.prepend(navigationToggle);
+ const smoothToggle=document.createElement('button');
+ smoothToggle.id='organic-smooth-toggle';smoothToggle.type='button';smoothToggle.textContent='滑らかに表示';
+ smoothToggle.title='有機造形を滑らかな陰影で表示します。オフにすると、印刷される実際の三角面を確認できます。';
+ smoothToggle.setAttribute('aria-pressed',String(smoothDisplay()));
+ smoothToggle.onclick=()=>{setSmoothDisplay(!smoothDisplay());smoothToggle.setAttribute('aria-pressed',String(smoothDisplay()));requestViewportRender();};
+ measurementNavigation.append(smoothToggle);
  const sketchLayout=new ResizeObserver(()=>{
   const next=!!dualView||(!$('sketch-banner').hidden&&(host.clientWidth<650||host.clientHeight<440))||
    ($('tools-dialog').open&&(host.clientWidth<980||host.clientHeight<635));
@@ -1313,7 +1320,7 @@ function renderBodyMeshes(next,{colorFeatures=features,progressive=false,display
  const detailRevision=++projectDetailRevision,detailQueue=[],bodyRecords=currentBodyMeshRecords(colorFeatures);delete host.dataset.projectDetail;
  const detailIndex=next.size>1?createBodyDetailIndex():null;
  let readWidth=1;
- const {circular}=bodyIndex(colorFeatures);
+ const {circular}=bodyIndex(colorFeatures),organicIds=organicBodies(colorFeatures);
  function finishBodyDetails(final=!displayStream){
   host.dataset.detailReuse=String(detailIndex?.reused||0);
   host.dataset.mirrorDetailReuse=String(detailIndex?.mirrored||0);
@@ -1351,6 +1358,7 @@ function renderBodyMeshes(next,{colorFeatures=features,progressive=false,display
   const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial(applyBodyMeshPaint(geometry,style,splitColor)));mesh.userData.bodyAppearance=style;mesh.userData.qrColors=qrColors;mesh.userData.qrText=[...new Set((qrDisplays.get(id)||[]).map(d=>d.text))].join(' / ');mesh.userData.bodyId=id;mesh.visible=!hiddenBodies.has(id);
   markRebuildSource(geometry,brush);
   mesh.userData.renderSource=renderSource;mesh.userData.renderDetailReady=false;
+  if(organicIds.has(id))applySmoothDisplay(mesh);
   // A dense print surface has no native CAD faces or construction arcs to recover.
   const faceted=bodyRecords.get(id)?.output?.printRepairSurface===true&&(geometry.index?.count??geometry.attributes.position.count)>12000;
   const initialGeometry=geometry;
@@ -1369,6 +1377,7 @@ function renderBodyMeshes(next,{colorFeatures=features,progressive=false,display
    if(record?.level)displayLevels.install(mesh,record.level);
    centerRevision=null;
    const edges=new THREE.LineSegments(outline,new THREE.LineBasicMaterial({color:0x33332f,transparent:true,opacity:.85}));
+   if(organicIds.has(id))softenEdges(edges,id,colorFeatures);
    edges.visible=showEdges;mesh.add(edges);setVolumeDisplay(mesh,materialVolumes.get(id));syncBodyPaintRender(mesh);mesh.userData.renderDetailReady=true;
   };
   const background=progressive&&denseBody(geometry);

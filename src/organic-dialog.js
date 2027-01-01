@@ -1,3 +1,7 @@
+import {isStroke,quickNames} from './organic-clay-palette.js';
+import {bindFileDrop,fileDropStyle} from './organic-file-drop.js';
+import {creationProgress,progressStyle} from './organic-progress.js';
+import {pullHint,pullHintStyle} from './organic-pull-hint.js';
 import {entryButton} from './organic-start-menu.js';
 import {startStyle} from './organic-start-style.js';
 import {startFlow} from './organic-start-flow.js';
@@ -123,7 +127,7 @@ function parameters(s,sel,expanded){
  const tune='<div data-selection></div>'+tools+
   (!s.equations&&s.points.length>2?slider('曲がりの丸み','round',(s.roundness??1)*100,100,1,'%'):'')+
   (s.blobs.length||s.targets.length?slider('なじませ幅','blend',s.blend,Math.max(15,s.blend)):'')+
-  '<div class="og-detail">'+select('仕上げの細かさ','detail',[['draft','粗い'],['normal','標準'],['fine','細かい']],s.detail)+'</div>';
+  '<div class="og-detail">'+select('仕上げの細かさ','detail',[['draft','粗い'],['normal','標準'],['fine','細かい']],s.detail)+'<label class="og-setting"><input type="checkbox" data-key="fineTips" '+(s.fineTips?'checked':'')+'> 耳・指・しっぽの先を自動で細かくする</label></div>';
  return section('形を選ぶ',presets)+'<div class="og-shaping"></div>'+section(s.equations?'数式で作る':'形を調整',tune+numbers);
 }
 function directTools(){
@@ -229,7 +233,7 @@ export function createOrganicTool(api){
   else if(startEasy)specs.shape=organicPreset('cub');
   const id=editing?.id||crypto.randomUUID();
   const d=document.createElement('dialog');d.id='organic-dialog';d.setAttribute('aria-label','有機造形');
-  d.innerHTML='<style>'+organicStyle+beginnerStyle+tutorButtonStyle+workshopStyle+startStyle+meshStyle+clayStyle+adjustStyle+'</style><div class="og-title"><strong>有機造形</strong>'+
+  d.innerHTML='<style>'+organicStyle+beginnerStyle+tutorButtonStyle+workshopStyle+startStyle+meshStyle+clayStyle+adjustStyle+fileDropStyle+progressStyle+pullHintStyle+'</style><div class="og-title"><strong>有機造形</strong>'+
    '<small>'+(editing?'履歴を編集 ・ ':'')+'単位 mm</small>'+entryButton+tutorEntry+beginnerSwitch+'<button type="button" data-extra="compare" aria-pressed="false">変更前と比較</button>'+btn('×','aria-label="閉じる" data-action="close"')+'</div>'+
    beginnerSteps+'<div class="og-tabs" role="group" aria-label="操作">'+
    Object.entries(tabs).filter(([k])=>!editing||k===mode).map(([k,n])=>btn(n,'data-tab="'+k+'"')).join('')+'</div>'+
@@ -402,7 +406,7 @@ export function createOrganicTool(api){
     specs.shape=spec;
     lesson.begin(way,seed,page,!edited);
     sel=firstHandle(spec);tool.pads=null;tool.panel='base';tool.homePanel='base';
-    tool.brushMirror=false;tool.pullMode='screen';tool.axis=false;tool.snap=0;
+    tool.brushMirror=false;tool.pullMode='auto';tool.axis=false;tool.snap=0;
     tool.radius=seed==='sphere'?Math.max(2,Math.min(40,Math.round(spec.blobs[0][3]*.25))):8;
     tool.power=65;
     if(way==='solid'&&spec.targets.length)tool.source=spec.targets[0];
@@ -838,6 +842,7 @@ export function createOrganicTool(api){
     drawing?(s.symmetric?'中央の紫線から片側へ描く ・ Esc で取消':'ドラッグで中心線を描き直す ・ Esc で取消'):
     !guides||s.equations?'余白をドラッグで回転 ・ ホイールでズーム':
     '点をドラッグで移動 ・ 輪かホイールで太さを変更 ・ 線をダブルクリックで点を追加';
+   guideFirstPull();
    if(shape&&tool.panel==='parts'&&!tool.brush)tip.textContent='部位をクリック ・ 表面でドラッグして移動 ・ 余白で回転';
    else if(shape&&!tool.brush&&!drawing&&!tool.grow&&tool.panel==='outlines')tip.textContent='正面・右面を描き、下のボタンで輪郭を反映';
    else if(shape&&!tool.brush&&!drawing&&!tool.grow&&!sel)tip.textContent='下のボタンで直接編集 ・ 余白で回転';
@@ -962,7 +967,8 @@ export function createOrganicTool(api){
    refresh(){panel(true);sync();review();}
   };
   const palette=clayMenu(d,view,tool,clayActions);
-  const photos=bindPhotoComparison(d,view,tool,state);view.after(()=>{photos.refresh();lesson.grip.align();adjustment.draw();});
+  const hint=pullHint(view);let hinted=false;
+  const photos=bindPhotoComparison(d,view,tool,state);view.after(()=>{photos.refresh();lesson.grip.align();adjustment.draw();hint.place();});
   bindPhotos(d,tool,()=>{panel(true);photos.refresh(true);},message);
   const pads=bindOutlinePads(d,tool,message);
   const handles=editCanvas(view,{
@@ -1113,13 +1119,19 @@ export function createOrganicTool(api){
   function close(){
    if(active!==d)return;
    tutorial?.close();entry.dispose();designer.dispose();lesson.dispose();copies.finish();
-   active=null;window.removeEventListener('keydown',keys,true);cancel();printTools.reset();piecePicker.dispose();palette.dispose();adjustment.dispose();walls.dispose();paint.dispose();pads.cancel();handles.dispose();view.dispose();d.close();d.remove();
+   active=null;progress.stop();hint.dispose();window.removeEventListener('keydown',keys,true);cancel();printTools.reset();piecePicker.dispose();palette.dispose();adjustment.dispose();walls.dispose();paint.dispose();pads.cancel();handles.dispose();view.dispose();d.close();d.remove();
   }
+  const progress=creationProgress(el('.og-foot'));
+  const advance=p=>{if(!p?.stage)return;progress.stage(p.stage);message(p.stage);};
   function message(text,error=false){status.dataset.error=String(error);status.textContent=text;}
+  function guideFirstPull(){
+   if(specs.shape?.surface?.length)hinted=true;
+   hint.show(!hinted&&mode==='shape'&&ready&&!busy&&tool.brush==='grab'&&lesson.active()&&lesson.step().page===2&&['clay','basics'].includes(lesson.way()));
+  }
   function lock(value){
    busy=value;el('.og-detail-tools').inert=el('.og-adjust').inert=value;el('.og-quick').inert=el('.og-direct').inert=value;el('.og-fields').inert=value;el('.og-tabs').inert=value;
    el('[data-action="refresh"]').disabled=value;sculpt.disabled=apply.disabled=value||!ready||!!tool.patch||tool.grow||tool.brush==='bridge';
-   lesson.sync();copies.sync();designer.sync();entry.sync();adjustment?.panel();
+   lesson.sync();copies.sync();designer.sync();entry.sync();adjustment?.panel();guideFirstPull();
   }
   function showRow(i){
    if(!last?.rows?.length)return;
@@ -1214,8 +1226,9 @@ export function createOrganicTool(api){
     if(inspect==='proofShape'&&savedFigure&&JSON.stringify(spec)===savedFigure){
      printTools.receive(spec,editing,inspect,true);return;
     }
+    if(commit&&!inspect)progress.start();
     let data=(commit&&!inspect&&spec.kit&&kitCache?.key===JSON.stringify(spec)&&kitCache.data)||(commit&&printTools.prior(spec))||await api.kernel.run(before,spec,{foreground:true,signal:controller.signal,timeout:spec.articulations?.length||spec.kit?300000:120000,
-     onProgress:p=>{if(isCurrent()&&p.stage)message(p.stage);}});
+     onProgress:p=>{if(isCurrent())advance(p);}});
     if(!isCurrent())return;
     if(inspect){printTools.receive(spec,data,inspect);return;}
     if(commit){
@@ -1225,6 +1238,7 @@ export function createOrganicTool(api){
      if(!data.bodyFaceColors&&editing?.bodyFaceColors?.[id]&&(old?.meshSource?.colors||old?.surface?.some(f=>f.ink))){
       data.bodyFaceColors={...editing.bodyFaceColors};delete data.bodyFaceColors[id];
      }
+     advance({stage:'デザインに追加しています'});
      await api.apply(spec,data,editing,original,isCurrent);
      // First-time users may finish without ever pressing the mode switch.
      // Reopen their saved feature on the adjustment step in the same editor.
@@ -1261,7 +1275,7 @@ export function createOrganicTool(api){
      if(!commit){if(mode!=='shape')view.show([]);reset=true;legend.textContent='入力を確認してください';}
      message(e.message||'計算を完了できませんでした。',true);
     }
-   }finally{if(isCurrent()){job=null;lock(false);}}
+   }finally{if(isCurrent()){progress.stop();job=null;lock(false);}}
   }
   function schedule(ms=310){
    walls.off();kitCache=null;printTools.reset();cancel();ready=false;sculpt.disabled=apply.disabled=true;last=null;report.replaceChildren();
@@ -1404,6 +1418,30 @@ export function createOrganicTool(api){
    });
   });
   function unavailable(){return busy||adjustment?.dragging()||staged.open()||lesson.grip.dragging()||handles.dragging()||piecePicker.dragging()||paint.dragging()||pads.dragging();}
+  // Number keys follow the toolbar order. Brackets change the size that the
+  // active tool uses, and shifted brackets its strength.
+  function brushKey(event){
+   const pick=/^Digit([1-8])$/.exec(event.code);
+   if(pick&&!event.shiftKey&&!event.repeat){
+    const name=Object.keys(quickNames)[pick[1]-1];
+    event.preventDefault();event.stopImmediatePropagation();
+    if(tool.brush!==name)startBrush(name);
+    return true;
+   }
+   const sign={'[':-1,']':1,'{':-1,'}':1}[event.key];
+   if(!sign||!tool.brush)return false;
+   const power=event.key==='{'||event.key==='}',forms=['clayAdd','clayRemove'].includes(tool.brush);
+   if(!forms&&!isStroke(tool.brush)||power&&forms)return false;
+   event.preventDefault();event.stopImmediatePropagation();
+   if(power)tool.power=Math.min(100,Math.max(1,Math.round(tool.power/5)*5+sign*5));
+   else{
+    const name=forms?'formSize':'radius',now=tool[name],step=now<5||now===5&&sign<0?.5:now<20||now===20&&sign<0?1:5;
+    tool[name]=Math.min(forms?500:100,Math.max(.5,(sign>0?Math.floor(now/step+1e-6):Math.ceil(now/step-1e-6))*step+sign*step));
+   }
+   clayActions.refresh();
+   message(power?'強さ '+tool.power+' %':(forms?'大きさ ':'ブラシ半径 ')+fmt(tool[forms?'formSize':'radius'])+' mm');
+   return true;
+  }
   function keys(event){
    if(!d.open||tutorial||mode!=='shape'||event.isComposing||copies.opened()||el('dialog[open]'))return;
    const k=event.key.toLowerCase();
@@ -1454,6 +1492,7 @@ export function createOrganicTool(api){
     event.preventDefault();event.stopImmediatePropagation();if(!unavailable())lesson.click('scale');return;
    }
    if(event.target.closest('input:not([type=range]),select,textarea'))return;
+   if(!event.ctrlKey&&!event.metaKey&&!event.altKey&&clayActions.allowed()&&brushKey(event))return;
    if((event.ctrlKey||event.metaKey)&&['z','y'].includes(k)){
     event.preventDefault();event.stopImmediatePropagation();
     if(!unavailable())direct(k==='z'&&!event.shiftKey?'undo':'redo');
@@ -1463,6 +1502,7 @@ export function createOrganicTool(api){
    }
   }
   window.addEventListener('keydown',keys,true);
+  bindFileDrop(d,message,()=>busy);
   d.addEventListener('cancel',e=>{e.preventDefault();requestClose();});d.addEventListener('close',close);
   if(editing&&mode==='shape'&&startEasy){
    const origin=guidedOrigin(specs.shape);

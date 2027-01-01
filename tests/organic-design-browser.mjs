@@ -1,3 +1,4 @@
+import {groupOf} from '../src/organic-design-fields.js';
 import fs from 'node:fs/promises';
 import {binaryStlReport} from './stl-topology.mjs';
 export async function designUI({page,assert,q,ready,save,show,commit,load}){
@@ -6,7 +7,7 @@ export async function designUI({page,assert,q,ready,save,show,commit,load}){
  const tap=k=>click(q('[data-beginner="'+k+'"]'));
  const button=k=>q('[data-design="'+k+'"]');
  const go=k=>click(button(k));
- const tab=k=>go('tab:'+k);
+ const tab=async k=>{const g=q('[data-design="group:'+groupOf(k)+'"]');if(await g.count()&&await g.getAttribute('aria-pressed')!=='true')await g.click();return go('tab:'+k);};
  const wear=k=>click(q('[data-outfit="'+k+'"]'));
  const slider=async(k,v)=>{await q('[data-slide="'+k+'"]').fill(String(v));await ready();};
  const take=k=>q('[data-copy="'+k+'"]').click();

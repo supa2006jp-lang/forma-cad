@@ -1,3 +1,4 @@
+import {refineTips,wantsFineTips} from './organic-tips.js';
 import {BufferGeometry,BufferAttribute,Vector3,Ray,DoubleSide} from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
 import {inspectSculptSurface} from './sculpt-safety.js';
@@ -64,7 +65,7 @@ export function sampleOrganic(info,sources,spec,progress){
   if(!checked.ok)continue;
   if(checked.checked.shells.length!==1&&(spec.grasp||spec.outfit||spec.quad||spec.fur)&&pass<steps.length-1)continue;
   if(checked.checked.shells.length!==1)throw Error('離れた部分か閉じた空洞があります。部品を重ねて、なじませ幅を調整してください。');
-  return {...mesh,pitch:step};
+  return {...(wantsFineTips(spec)?refineTips(mesh,info,bounds,sources,step,progress):mesh),pitch:step};
  }
  throw Error('面の接続を維持できません。細かさを変えるか、細い部分を太くしてください。');
 }

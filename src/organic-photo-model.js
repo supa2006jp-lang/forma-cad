@@ -43,7 +43,7 @@ export function photoLoft(views,height,detail,separate=true){
  if(views.back)o.back=path(views.back,-1);
  const parts=Object.values(views).flatMap(v=>v.parts||[]);
  if(parts.length)o.parts=parts;
- return {type:'organic',mode:'shape',targets:[],points:[],blobs:[],blend:1,detail,keep:false,outlines:o,floorZ:0,flatFeet:true};
+ return {type:'organic',mode:'shape',targets:[],points:[],blobs:[],blend:1,detail,fineTips:true,keep:false,outlines:o,floorZ:0,flatFeet:true};
 }
 // Fit an editable rig at several heights. Compare the photo with the
 // projected model at the same station rather than the overall bounding box

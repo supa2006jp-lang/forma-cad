@@ -1,7 +1,8 @@
 export const beginnerStyle=String.raw`
-#organic-dialog.og-easy .og-title strong::after{content:"かんたん";display:inline-block;font-size:11px;line-height:1.6;background:#e5f4f0;padding:2px 7px;border-radius:5px;color:#09675c;margin-left:4px}
-@media(max-width:600px){#organic-dialog.og-easy .og-title strong::after{display:none}}
-#organic-dialog .og-title [data-beginner=switch]{font-size:12px;padding:5px 11px;background:#edf6f4;border:1px solid #b1d5cd;color:#075f56;font-weight:650}
+#organic-dialog .og-title [data-beginner=switch]{display:inline-flex;gap:2px;font-size:12px;padding:3px;background:#e6efee;border:1px solid #b9d0cd;border-radius:9px;color:#4a6670;font-weight:600}
+#organic-dialog .og-title [data-beginner=switch][hidden]{display:none}
+#organic-dialog [data-beginner=switch] span{padding:3px 9px;border-radius:6px;pointer-events:none}
+#organic-dialog [data-beginner=switch] [data-current]{background:#fff;color:#075f56;font-weight:700;box-shadow:0 1px 3px #0b40402e}
 #organic-dialog.og-easy :is(.og-tabs,.og-fields,.og-report,.og-info,.og-reading,#organic-sculpt,.og-foot [data-action=close],.og-direct :is([data-direct=edit],[data-direct=sketch],[data-direct=guides])){display:none}
 #organic-dialog.og-easy:not([data-step="2"]) :is(.og-quick,[data-extra=compare]),#organic-dialog.og-easy:not([data-step="3"]) #organic-apply{display:none}
 #organic-dialog.og-easy .og-status:not([data-error=true])~[data-action=refresh]{display:none}
@@ -73,7 +74,7 @@ export const beginnerStyle=String.raw`
  #organic-dialog .og-samples small{font-size:11px}
  #organic-dialog .og-beginner h2{font-size:16px}
  #organic-dialog.og-easy .og-title{padding:4px 8px;gap:5px;height:auto}
- #organic-dialog .og-title [data-beginner=switch]{padding:4px 7px;font-size:11px}
+ #organic-dialog .og-title [data-beginner=switch]{padding:2px;font-size:11px}
  #organic-dialog.og-easy .og-direct{bottom:5px;right:6px}
  #organic-dialog.og-easy .og-direct [data-direct]{font-size:11px;padding:4px}
  #organic-dialog.og-easy .og-views{left:6px;transform:none}

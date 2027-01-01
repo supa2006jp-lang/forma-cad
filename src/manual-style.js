@@ -200,4 +200,10 @@ body :is(canvas,[data-manual-viewport])[data-manual-highlight]{outline-offset:-5
  #forma-manual .manual-readout output{font-size:14px}
  #forma-manual .manual-meaning{padding:8px}
 }
+#forma-manual .manual-tasks{margin:14px 0;padding:12px 14px;border:1px solid #c9dfe0;border-radius:11px;background:#f5fbfa}
+#forma-manual .manual-tasks input{display:block;width:100%;margin:7px 0;padding:9px 12px;border:1px solid #a9c8c9;border-radius:8px;background:#fff;color:#18354a;font:inherit;font-size:14px}
+#forma-manual .manual-tasks>div{max-height:232px;overflow:auto}
+#forma-manual .manual-tasks details{border-top:1px solid #dcebea}
+#forma-manual .manual-tasks summary{cursor:pointer;padding:6px 2px;font-size:14px;font-weight:600;color:#0d5f66}
+#forma-manual .manual-tasks details p{padding:0 4px 9px 16px;font-size:14px}
 `;

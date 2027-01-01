@@ -1,3 +1,4 @@
+import {fileField} from './organic-file-drop.js';
 import {overlayPhoto} from './organic-photo-overlay.js';
 import {editPicture} from './organic-photo-editor.js';
 import {scanPhoto,photoViews} from './organic-photo-scan.js';
@@ -7,7 +8,7 @@ import {canDress,canRemodel} from './organic-wardrobe.js';
 const canFit=s=>canDress(s)&&canRemodel(s)&&!s.kit&&!s.grasp&&!s.quickPose;
 const field=(k,label)=>'<div class="od-photo-row" data-photograph="'+k+'">'+
  '<canvas width="162" height="162" aria-label="'+label+'の輪郭"></canvas><div><b>'+label+(k==='front'?' ・ 必須':'')+'</b>'+
- '<input type="file" data-camera="'+k+'" accept="image/png,image/jpeg,image/webp" aria-label="'+label+'の全身写真">'+
+ fileField('data-camera="'+k+'" accept="image/png,image/jpeg,image/webp" aria-label="'+label+'の全身写真"')+
  '<div data-trace-settings hidden><label>背景の許容差<input type="range" min="8" max="180" step="1" value="55"></label>'+
  '<div class="od-choices"><button type="button" data-edit-picture>背景・目印・部位を編集</button><button type="button" data-flip aria-pressed="false">左右反転</button><button type="button" data-clear>外す</button></div></div>'+
  '<small role="status"></small></div></div>';
@@ -15,7 +16,7 @@ export function photoBuildFields(s){
  const recipe=s.photoRecipe;
  return '<div class="od-trace-model"><h4>全身写真から立体を作る</h4>'+
   (recipe&&Array.isArray(recipe.views)?'<p data-read-trace>前回は'+recipe.views.length+'方向から作成しました。写真を替えるには選び直してください。'+(recipe.marked?'部位だけの再調整は「通常編集」の輪郭設定からできます。':'')+'</p>':'')+
-  '<p>同じ姿勢で、全身の周りに余白を入れます。単色の背景か透過PNGがおすすめです。右側面は顔を左向きにします。</p>'+
+  '<p>写真は枠に画像をドロップしても選べます。同じ姿勢で、全身の周りに余白を入れます。単色の背景か透過PNGがおすすめです。右側面は顔を左向きにします。</p>'+
   Object.entries(photoViews).map(([id,name])=>field(id,name)).join('')+
   '<small>水色が読み取った外周です。正面だけの場合、奥行きは幅の約76%を目安にします。写真は端末内だけで処理します。</small>'+
   '<label class="od-inline">作成方法<select data-trace-mode>'+

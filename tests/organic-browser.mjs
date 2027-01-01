@@ -19,7 +19,7 @@ const server=http.createServer(async(req,res)=>{
  }catch{res.writeHead(404);res.end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const browser=await chromium.launch({channel:'msedge',headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({channel:process.env.FORMA_BROWSER||'msedge',headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
  const context=await browser.newContext({viewport:{width:1600,height:1020},acceptDownloads:true}),page=await context.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});page.on('dialog',d=>d.accept(d.defaultValue()));
  await page.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
@@ -37,7 +37,7 @@ async function save(){const event=page.waitForEvent('download',{timeout:60000});
  const pet=process.argv.some(k=>/^--pet-(kit|coat|dress|photo|walk|mech|delta|flex|retouch|texture)$/.test(k));
  const studio=process.argv.includes('--studio-kit'),parts=process.argv.includes('--studio-parts')||process.argv.includes('--studio-hold');
  const design=process.argv.includes('--design'),workshop=process.argv.includes('--workshop'),challenges=process.argv.includes('--challenges');
- const practice=process.argv.includes('--tutorial'),atelier=process.argv.includes('--atelier'),beginner=['--refine','--tools','--start','--surface-tools'].some(k=>process.argv.includes(k))||pet||design||studio||parts||workshop||challenges||practice||atelier||process.argv.includes('--beginner');
+ const practice=process.argv.includes('--tutorial'),atelier=process.argv.includes('--atelier'),beginner=['--refine','--ux','--reshape','--tools','--start','--surface-tools'].some(k=>process.argv.includes(k))||pet||design||studio||parts||workshop||challenges||practice||atelier||process.argv.includes('--beginner');
  // Other suites cover the existing workspace with a saved full-mode preference.
  if(!beginner)await page.evaluate(()=>localStorage.setItem('forma.organic.beginner.v1','full'));
  const launch=async()=>{await page.locator('#organic-tool').dispatchEvent('click');await d.waitFor();};
@@ -48,6 +48,9 @@ async function save(){const event=page.waitForEvent('download',{timeout:60000});
  try{
   if(process.argv.includes('--refine')){
    await (await import('./organic-refine-browser.mjs')).refineUI({page,assert,q,ready,save,launch,commit,load});
+   assert.deepEqual(errors,[]);
+  }else if(process.argv.includes('--ux')){
+   await (await import('./organic-ux-browser.mjs')).organicUx({page,assert,q,ready,save,launch,commit});
    assert.deepEqual(errors,[]);
   }else if(process.argv.includes('--tools')){
    await (await import('./organic-tools-browser.mjs')).clayTools({page,assert,q,ready,save,launch,commit,load});

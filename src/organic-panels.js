@@ -127,7 +127,7 @@ export function surfacePanel(s,t,bodies){
     range('power','強さ',t.power,1,100,1,' %')+(b==='restore'?'':toggle('autoDetail','なぞった所を自動で細かくする',t.autoDetail)))+
     (['fur','feather','scales'].includes(b)?group(textField('spacing','間隔（mm）',t.spacing,'min="0.25" max="100"')+
      textField('reliefDepth','高さ（mm）',t.reliefDepth,'min="0.01" max="50"'))+toggle('invert','模様を彫り込む',t.invert):'')+
-    (b==='grab'?select('pullMode','動かす方向',t.pullMode,[['screen','ドラッグした方向'],['normal','表面に垂直（上下にドラッグ）'],...directions]):'');
+    (b==='grab'?select('pullMode','動かす方向',t.pullMode,[['auto','おまかせ（正面は手前へ）'],['screen','ドラッグした方向'],['normal','表面に垂直（上下にドラッグ）'],...directions]):'');
  }
  if(b&&b!=='guard'&&b!=='bridge')tools+=toggle('brushMirror','左右同時に加工（変形の対称面）',t.brushMirror)+
   (s.targets?.length&&!s.points?.length&&!s.blobs?.length&&!s.outlines?'':toggle('follow','形を変えたときに表面に追従',t.follow));
