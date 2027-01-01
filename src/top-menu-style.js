@@ -32,7 +32,7 @@ body.has-top-menu > header{height:auto;min-height:48px;flex-wrap:nowrap;gap:14px
 #top-menu-size button{padding:5px 9px;font-size:12px}
 #top-menu-size .command-size-controls button{flex:none;width:34px;height:34px;font-size:20px;padding:0;line-height:1}
 #top-menu-size small{font-size:12px;color:#b3c7d7}
-@media(max-width:960px){
+@media(max-width:1120px){
  .top-menu-options [data-top-menu=size]{font-size:0;gap:0;padding:3px 6px}
  .top-menu-options [data-top-menu=size]::before{content:'大小';font-size:12px}
  .top-menu-options [data-top-menu=size]::after{display:none}
@@ -102,7 +102,7 @@ body.forma-focus .top-menu-sketch-scroll,body.forma-focus .top-menu-rail[data-ra
 .top-menu-pages button:disabled{opacity:.28}
 .top-menu-pages button::before{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.7px 1.7px 0;transform:rotate(-45deg)}
 .top-menu-pages [data-page=previous]::before{transform:rotate(135deg)}
-@media(max-width:1279px){
+@media(max-width:1479px){
  .top-menu-layout #workspace-support [data-search] small{display:none}
  .workspace-tabs.top-menu-layout{column-gap:8px}
 }
