@@ -2124,7 +2124,11 @@ function renderRegions(){
 const regionRetry=document.createElement('button');regionRetry.id='sketch-analysis-retry';regionRetry.type='button';regionRetry.textContent='プレビューを再試行';regionRetry.hidden=true;regionRetry.onclick=()=>{clearPreviewTimeouts();backgroundRegions.cancel();renderRegions();};$('region-count').after(regionRetry);installPreviewRetry();installPrecisionPreviewControls();installAutomaticPreviewStages({scene,meshes,host});
 async function textSketchRegions(batch){if(!needsBackgroundSketchAnalysis(batch))return findRegions(batch);const document=features,result=await textRegions.run(batch,new Map(),document);if(features!==document)throw Error('モデルが変更されました');return result.regions;}
 async function awaitRegionDisplay(){const document=features,input=visibleSketchFeatures();if(needsBackgroundSketchAnalysis(input))await backgroundRegions.run(input,meshes,document);if(features!==document)throw Error('モデルが変更されました');}
-async function completeSketch(){if(selected&&draftTouched){try{await applyHistoryEdit();}catch(e){$('error').textContent=appErrorMessage(e);return;}}if(sketch&&$('profile').value==='spline'&&splinePoints.length>=2){try{applyFeature();}catch(e){notify(appErrorMessage(e));return;}}
+// A figure with only its first point placed is not in the history yet. A line
+// chain keeps its confirmed segments, so only its first segment counts.
+function hasUnfinishedFigure(){return stage==='sketch'&&!!sketch&&!!firstPoint&&!($('profile').value==='line'&&chainCount>0)&&!($('profile').value==='spline'&&splinePoints.length>=2);}
+async function completeSketch(){if(hasUnfinishedFigure()&&!confirm('描きかけの図形があります。破棄してスケッチを終了しますか？\n「キャンセル」を押すと、作図を続けられます。'))return;
+ if(selected&&draftTouched){try{await applyHistoryEdit();}catch(e){$('error').textContent=appErrorMessage(e);return;}}if(sketch&&$('profile').value==='spline'&&splinePoints.length>=2){try{applyFeature();}catch(e){notify(appErrorMessage(e));return;}}
  if(stage==='sketch'&&draftTouched&&!sketch){try{applyFeature();}catch(e){$('error').textContent=appErrorMessage(e);return;}}
  const session=sketchSession();finishSketch(false);activeSketchGroup=null;editingSketchGroup=null;stage='model';selected=null;draftTouched=false;pendingExtrude=false;dropPreview();syncFields();renderTree();notifySketchFinished(session);enteredSketchNumber=null;$('status').textContent=host.dataset.sketchRegionAnalysis==='calculating'?'スケッチの領域を解析中です。完了すると青い領域を選択できます。':regionList.length?'スケッチを終了しました。青い領域を選んで押し出します。':'閉じた領域がありません。線をつないで輪郭を閉じてください。';
 }

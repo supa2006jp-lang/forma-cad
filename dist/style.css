@@ -1196,3 +1196,6 @@ button.form-control-point.invalid { background:#bc2634; }
 #polygon-dimensions.size-snapped strong::after{content:' ✓';color:#006c53}
 #polygon-dimensions label{color:#173a4f}
 @media(max-width:400px){#sketch-snap-options form{padding:13px}#sketch-snap-options label{font-size:13px}#sketch-snap-options section{grid-template-columns:1fr}}
+
+/* Dimensions follow the figure while drawing. Typing focuses them, so let mouse clicks reach the sketch underneath. */
+@media (hover:hover) and (pointer:fine){#sketch-dimensions .sketch-dim-field{pointer-events:none}}
